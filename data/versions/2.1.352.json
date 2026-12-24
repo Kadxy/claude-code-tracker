@@ -1,0 +1,613 @@
+{
+  "version": "2.1.352",
+  "trackedAt": "2026-12-24T07:53:53Z",
+  "commit": "123a529f7471a9db5873bcac0e7d7b3e5e95eb5f",
+  "buildDate": "2026-12-17T02:54:36Z",
+  "rollbackIndex": null,
+  "manifestSignatureEnforcement": "flag",
+  "sdkCompat": {
+    "testedWrapperVersions": [
+      "0.3.317",
+      "0.3.318",
+      "0.3.319",
+      "0.3.321",
+      "0.3.322",
+      "0.3.323",
+      "0.3.324",
+      "0.3.325",
+      "0.3.326",
+      "0.3.327",
+      "0.3.328",
+      "0.3.329",
+      "0.3.330",
+      "0.3.331",
+      "0.3.332",
+      "0.3.333",
+      "0.3.334",
+      "0.3.335",
+      "0.3.336",
+      "0.3.337",
+      "0.3.339",
+      "0.3.340",
+      "0.3.341",
+      "0.3.345",
+      "0.3.346",
+      "0.3.347",
+      "0.3.348",
+      "0.3.349",
+      "0.3.350",
+      "0.3.351"
+    ],
+    "harnessSchema": 1
+  },
+  "manifestPlatforms": {
+    "darwin-arm64": {
+      "binary": "claude",
+      "checksum": "366bea1a9845844a54b928f99fb746a1c1924c3eaceac684b9f601e7a65d5148",
+      "size": 332306800
+    },
+    "darwin-x64": {
+      "binary": "claude",
+      "checksum": "172c1ec0299008064dc4247800cdfa93099a24d820832b159ca30295f8e4bdc0",
+      "size": 311676112
+    },
+    "linux-arm64": {
+      "binary": "claude",
+      "checksum": "c8cb45c2b0d99c8ff8c8d5c82bee3164a367da500de74635afb656278edf8588",
+      "size": 343139912
+    },
+    "linux-x64": {
+      "binary": "claude",
+      "checksum": "8bc94a846d365351c589c3e249b3c15de0f4fa7b17e32b903ad137d9cfdfa2fa",
+      "size": 319918768
+    },
+    "linux-arm64-musl": {
+      "binary": "claude",
+      "checksum": "25faf184d030daada8f53e358b7d54f6b1f57a2e0937d8d7f1423c9213caede4",
+      "size": 334525464
+    },
+    "linux-x64-musl": {
+      "binary": "claude",
+      "checksum": "ab4bf3550a626975d2460a1f779ab86458cb953de7c54e7450af44dee4c5cfcb",
+      "size": 310547664
+    },
+    "win32-x64": {
+      "binary": "claude.exe",
+      "checksum": "4302cbd6697cfa9e0d91c268092968c0b1b0b4e4a3865000d87e0d8c8381a7e7",
+      "size": 321807008
+    },
+    "win32-arm64": {
+      "binary": "claude.exe",
+      "checksum": "5ef1ffd5b1f2db85d5e26724dfc2e931635e8c28be4782b21c3279ffe89f5a14",
+      "size": 341121184
+    }
+  },
+  "matchedBunVersions": [
+    "1.5.0"
+  ],
+  "unmatchedTlsHashes": [],
+  "tls": {
+    "allStructuralHashes": [
+      "1e8df24aafbd9e7e",
+      "d731d1657410deac"
+    ],
+    "crossPlatformConsistent": true,
+    "byPlatformHashes": {
+      "darwin-arm64": [
+        "1e8df24aafbd9e7e",
+        "d731d1657410deac"
+      ],
+      "linux-arm64": [
+        "1e8df24aafbd9e7e",
+        "d731d1657410deac"
+      ],
+      "linux-x64": [
+        "1e8df24aafbd9e7e",
+        "d731d1657410deac"
+      ],
+      "win32-x64": [
+        "1e8df24aafbd9e7e",
+        "d731d1657410deac"
+      ]
+    },
+    "fingerprints": [
+      {
+        "structuralHash": "1e8df24aafbd9e7e",
+        "ja3Hash": "5355e3851d76d069ab8a98fdb51cf1b4",
+        "ja3String": "771,4865-4866-4867-49199-49195-49200-49196-49191-52393-52392-49161-49171-49162-49172-156-157-47-53,0-23-65281-10-11-35-13-51-45-43,4588-29-23-24,0",
+        "ja4": "t13d181000_5d04281c6031_be631e386201",
+        "legacyVersion": "0x0303",
+        "cipherSuites": [
+          "0x1301",
+          "0x1302",
+          "0x1303",
+          "0xc02f",
+          "0xc02b",
+          "0xc030",
+          "0xc02c",
+          "0xc027",
+          "0xcca9",
+          "0xcca8",
+          "0xc009",
+          "0xc013",
+          "0xc00a",
+          "0xc014",
+          "0x009c",
+          "0x009d",
+          "0x002f",
+          "0x0035"
+        ],
+        "supportedGroups": [
+          "0x11ec",
+          "0x001d",
+          "0x0017",
+          "0x0018"
+        ],
+        "supportedVersions": [
+          "0x0304",
+          "0x0303"
+        ],
+        "alpn": null,
+        "signatureAlgorithms": [
+          "0x0905",
+          "0x0906",
+          "0x0904",
+          "0x0403",
+          "0x0804",
+          "0x0401",
+          "0x0503",
+          "0x0805",
+          "0x0501",
+          "0x0806",
+          "0x0601",
+          "0x0807",
+          "0x0603",
+          "0x0201"
+        ],
+        "staticExtensions": [
+          23,
+          65281,
+          10,
+          11,
+          13,
+          51,
+          45,
+          43
+        ],
+        "ecPointFormats": "AA==",
+        "pskModes": "AQ==",
+        "hosts": [
+          "api.anthropic.com",
+          "platform.claude.com"
+        ],
+        "endpoints": [
+          "GET /api/claude_cli/bootstrap",
+          "GET /api/claude_code_grove",
+          "GET /api/claude_code_penguin_mode",
+          "GET /api/directory/server-urls",
+          "GET /api/oauth/organizations/{org_uuid}/referral/eligibility",
+          "GET /api/oauth/profile",
+          "GET /v1/mcp_servers",
+          "POST /v1/oauth/token"
+        ],
+        "scenarios": [
+          "inference",
+          "oauth_refresh"
+        ],
+        "platforms": [
+          "darwin-arm64",
+          "linux-arm64",
+          "linux-x64",
+          "win32-x64"
+        ],
+        "matchedBun": [
+          {
+            "bunVersion": "1.5.0",
+            "stack": "node-https"
+          }
+        ]
+      },
+      {
+        "structuralHash": "d731d1657410deac",
+        "ja3Hash": "1523504b38f0fae0d881d4b6554aac1b",
+        "ja3String": "771,4865-4866-4867-49195-49199-49196-49200-52393-52392-49161-49171-49162-49172-156-157-47-53,0-23-65281-10-11-35-16-5-13-18-51-45-43,4588-29-23-24,0",
+        "ja4": "t13d1713h1_5b57614c22b0_cede769a2fb3",
+        "legacyVersion": "0x0303",
+        "cipherSuites": [
+          "0x1301",
+          "0x1302",
+          "0x1303",
+          "0xc02b",
+          "0xc02f",
+          "0xc02c",
+          "0xc030",
+          "0xcca9",
+          "0xcca8",
+          "0xc009",
+          "0xc013",
+          "0xc00a",
+          "0xc014",
+          "0x009c",
+          "0x009d",
+          "0x002f",
+          "0x0035"
+        ],
+        "supportedGroups": [
+          "0x11ec",
+          "0x001d",
+          "0x0017",
+          "0x0018"
+        ],
+        "supportedVersions": [
+          "0x0304",
+          "0x0303"
+        ],
+        "alpn": [
+          "http/1.1"
+        ],
+        "signatureAlgorithms": [
+          "0x0905",
+          "0x0906",
+          "0x0904",
+          "0x0403",
+          "0x0804",
+          "0x0401",
+          "0x0503",
+          "0x0805",
+          "0x0501",
+          "0x0806",
+          "0x0601",
+          "0x0807",
+          "0x0603",
+          "0x0201"
+        ],
+        "staticExtensions": [
+          23,
+          65281,
+          10,
+          11,
+          16,
+          5,
+          13,
+          18,
+          51,
+          45,
+          43
+        ],
+        "ecPointFormats": "AA==",
+        "pskModes": "AQ==",
+        "hosts": [
+          "api.anthropic.com"
+        ],
+        "endpoints": [
+          "POST /api/eval/sdk-zAZezfDKGoZuXXKe",
+          "POST /api/event_logging/v2/batch",
+          "POST /v1/messages"
+        ],
+        "scenarios": [
+          "inference",
+          "oauth_refresh"
+        ],
+        "platforms": [
+          "darwin-arm64",
+          "linux-arm64",
+          "linux-x64",
+          "win32-x64"
+        ],
+        "matchedBun": [
+          {
+            "bunVersion": "1.5.0",
+            "stack": "fetch"
+          }
+        ]
+      }
+    ]
+  },
+  "protocol": {
+    "connectHosts": [
+      "api.anthropic.com",
+      "platform.claude.com"
+    ],
+    "endpoints": [
+      "GET https://api.anthropic.com/api/claude_cli/bootstrap",
+      "GET https://api.anthropic.com/api/claude_code_grove",
+      "GET https://api.anthropic.com/api/claude_code_penguin_mode",
+      "GET https://api.anthropic.com/api/directory/server-urls",
+      "GET https://api.anthropic.com/api/oauth/organizations/{org_uuid}/referral/eligibility",
+      "GET https://api.anthropic.com/api/oauth/profile",
+      "GET https://api.anthropic.com/v1/mcp_servers",
+      "POST https://api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "POST https://api.anthropic.com/api/event_logging/v2/batch",
+      "POST https://api.anthropic.com/v1/messages",
+      "POST https://platform.claude.com/v1/oauth/token"
+    ],
+    "userAgents": [
+      "Bun/1.5.0",
+      "axios/1.15.2",
+      "claude-cli/2.1.352 (external, sdk-cli)",
+      "claude-code/2.1.352"
+    ],
+    "anthropicVersions": [
+      "2023-06-01"
+    ],
+    "anthropicBetas": [
+      "advanced-tool-use-2025-11-20",
+      "cache-diagnosis-2026-04-07",
+      "claude-code-20250219",
+      "context-management-2025-06-27",
+      "effort-2025-11-24",
+      "extended-cache-ttl-2025-04-11",
+      "interleaved-thinking-2025-05-14",
+      "mcp-servers-2025-12-04",
+      "mid-conversation-system-clear-at-2026-08-21",
+      "mid-conversation-tool-changes-2026-07-01",
+      "oauth-2025-04-20",
+      "per-turn-control-2026-07-01",
+      "prompt-caching-scope-2026-01-05",
+      "thinking-binding-controls-2026-08-01",
+      "thinking-token-count-2026-05-13",
+      "tool-provenance-2026-10-26"
+    ],
+    "defaultModels": [
+      "claude-opus-5-5"
+    ],
+    "messagesRequest": {
+      "path": "/v1/messages",
+      "queryKeys": [
+        "beta"
+      ],
+      "tlsStructuralHash": "d731d1657410deac",
+      "tlsJa4": "t13d1713h1_5b57614c22b0_cede769a2fb3",
+      "headerOrder": [
+        "accept",
+        "authorization",
+        "content-type",
+        "user-agent",
+        "x-claude-code-session-id",
+        "x-stainless-arch",
+        "x-stainless-lang",
+        "x-stainless-os",
+        "x-stainless-package-version",
+        "x-stainless-retry-count",
+        "x-stainless-runtime",
+        "x-stainless-runtime-version",
+        "x-stainless-timeout",
+        "anthropic-beta",
+        "anthropic-dangerous-direct-browser-access",
+        "anthropic-version",
+        "x-app",
+        "x-claude-1p-request-class",
+        "x-claude-code-prompt-id",
+        "x-claude-code-request-class",
+        "x-claude-code-sandy-plover",
+        "x-client-request-id",
+        "connection",
+        "host",
+        "accept-encoding",
+        "content-length"
+      ],
+      "headers": {
+        "accept": "application/json",
+        "accept-encoding": "gzip, deflate, br, zstd",
+        "anthropic-beta": "claude-code-20250219,oauth-2025-04-20,interleaved-thinking-2025-05-14,context-management-2025-06-27,prompt-caching-scope-2026-01-05,per-turn-control-2026-07-01,mid-conversation-tool-changes-2026-07-01,tool-provenance-2026-10-26,thinking-token-count-2026-05-13,advanced-tool-use-2025-11-20,mid-conversation-system-clear-at-2026-08-21,effort-2025-11-24,thinking-binding-controls-2026-08-01,extended-cache-ttl-2025-04-11,cache-diagnosis-2026-04-07",
+        "anthropic-dangerous-direct-browser-access": "true",
+        "anthropic-version": "2023-06-01",
+        "connection": "keep-alive",
+        "content-type": "application/json",
+        "user-agent": "claude-cli/2.1.352 (external, sdk-cli)",
+        "x-app": "cli",
+        "x-claude-1p-request-class": "main",
+        "x-claude-code-prompt-id": "<redacted-id>",
+        "x-claude-code-request-class": "main",
+        "x-claude-code-sandy-plover": "[]",
+        "x-claude-code-session-id": "<redacted-id>",
+        "x-stainless-arch": "arm64",
+        "x-stainless-lang": "js",
+        "x-stainless-os": "MacOS",
+        "x-stainless-package-version": "0.128.0",
+        "x-stainless-retry-count": "0",
+        "x-stainless-runtime": "node",
+        "x-stainless-runtime-version": "v26.12.1",
+        "x-stainless-timeout": "600"
+      },
+      "bodySchema": {
+        "format": "json",
+        "topLevelKeys": [
+          "context_management",
+          "diagnostics",
+          "max_tokens",
+          "messages",
+          "metadata",
+          "model",
+          "output_config",
+          "stream",
+          "system",
+          "thinking",
+          "tools"
+        ],
+        "model": "claude-opus-5-5",
+        "stream": true,
+        "metadataKeys": [
+          "user_id"
+        ],
+        "metadataUserIdFormat": "json",
+        "metadataUserIdKeys": [
+          "account_uuid",
+          "device_id",
+          "session_id"
+        ],
+        "systemBlockCount": 4,
+        "billingHeaderKeys": [
+          "cc_entrypoint",
+          "cc_prompt_id",
+          "cc_prompt_index",
+          "cc_turn_index",
+          "cc_turn_origin",
+          "cc_version",
+          "cch"
+        ],
+        "billingCcVersion": "2.1.352.714",
+        "toolCount": 12,
+        "thinkingType": "adaptive"
+      }
+    },
+    "oauthRefresh": {
+      "host": "platform.claude.com",
+      "path": "/v1/oauth/token",
+      "userAgent": "axios/1.15.2",
+      "contentType": "application/json",
+      "tlsStructuralHash": "1e8df24aafbd9e7e",
+      "tlsJa4": "t13d181000_5d04281c6031_be631e386201",
+      "grantType": "refresh_token",
+      "clientId": "9d1c250a-e61b-44d9-88ed-5944d1962f5e",
+      "scopes": [
+        "user:file_upload",
+        "user:inference",
+        "user:mcp_servers",
+        "user:plugins",
+        "user:profile",
+        "user:sessions:claude_code"
+      ],
+      "paramKeys": [
+        "client_id",
+        "grant_type",
+        "refresh_token",
+        "scope"
+      ]
+    }
+  },
+  "platformsProbed": {
+    "darwin-arm64": {
+      "cliVersionOutput": "2.1.352 (Claude Code)",
+      "goos": "darwin",
+      "goarch": "arm64",
+      "probedAt": "2026-12-24T07:53:32Z",
+      "structuralHashes": [
+        "1e8df24aafbd9e7e",
+        "d731d1657410deac"
+      ],
+      "ja3Hashes": [
+        "1523504b38f0fae0d881d4b6554aac1b",
+        "5355e3851d76d069ab8a98fdb51cf1b4"
+      ],
+      "ja4Hashes": [
+        "t13d1713h1_5b57614c22b0_cede769a2fb3",
+        "t13d181000_5d04281c6031_be631e386201"
+      ],
+      "userAgents": [
+        "Bun/1.5.0",
+        "axios/1.15.2",
+        "claude-cli/2.1.352 (external, sdk-cli)",
+        "claude-code/2.1.352"
+      ],
+      "connectHosts": [
+        "api.anthropic.com",
+        "platform.claude.com"
+      ],
+      "scenarioErrors": null
+    },
+    "linux-arm64": {
+      "cliVersionOutput": "2.1.352 (Claude Code)",
+      "goos": "linux",
+      "goarch": "arm64",
+      "probedAt": "2026-12-24T07:53:07Z",
+      "structuralHashes": [
+        "1e8df24aafbd9e7e",
+        "d731d1657410deac"
+      ],
+      "ja3Hashes": [
+        "1523504b38f0fae0d881d4b6554aac1b",
+        "5355e3851d76d069ab8a98fdb51cf1b4"
+      ],
+      "ja4Hashes": [
+        "t13d1713h1_5b57614c22b0_cede769a2fb3",
+        "t13d181000_5d04281c6031_be631e386201"
+      ],
+      "userAgents": [
+        "Bun/1.5.0",
+        "axios/1.15.2",
+        "claude-cli/2.1.352 (external, sdk-cli)",
+        "claude-code/2.1.352"
+      ],
+      "connectHosts": [
+        "api.anthropic.com",
+        "platform.claude.com"
+      ],
+      "scenarioErrors": null
+    },
+    "linux-x64": {
+      "cliVersionOutput": "2.1.352 (Claude Code)",
+      "goos": "linux",
+      "goarch": "amd64",
+      "probedAt": "2026-12-24T07:53:11Z",
+      "structuralHashes": [
+        "1e8df24aafbd9e7e",
+        "d731d1657410deac"
+      ],
+      "ja3Hashes": [
+        "1523504b38f0fae0d881d4b6554aac1b",
+        "5355e3851d76d069ab8a98fdb51cf1b4"
+      ],
+      "ja4Hashes": [
+        "t13d1713h1_5b57614c22b0_cede769a2fb3",
+        "t13d181000_5d04281c6031_be631e386201"
+      ],
+      "userAgents": [
+        "Bun/1.5.0",
+        "axios/1.15.2",
+        "claude-cli/2.1.352 (external, sdk-cli)",
+        "claude-code/2.1.352"
+      ],
+      "connectHosts": [
+        "api.anthropic.com",
+        "platform.claude.com"
+      ],
+      "scenarioErrors": null
+    },
+    "win32-x64": {
+      "cliVersionOutput": "2.1.352 (Claude Code)",
+      "goos": "windows",
+      "goarch": "amd64",
+      "probedAt": "2026-12-24T07:53:34Z",
+      "structuralHashes": [
+        "1e8df24aafbd9e7e",
+        "d731d1657410deac"
+      ],
+      "ja3Hashes": [
+        "1523504b38f0fae0d881d4b6554aac1b",
+        "5355e3851d76d069ab8a98fdb51cf1b4"
+      ],
+      "ja4Hashes": [
+        "t13d1713h1_5b57614c22b0_cede769a2fb3",
+        "t13d181000_5d04281c6031_be631e386201"
+      ],
+      "userAgents": [
+        "Bun/1.5.0",
+        "axios/1.15.2",
+        "claude-cli/2.1.352 (external, sdk-cli)",
+        "claude-code/2.1.352"
+      ],
+      "connectHosts": [
+        "api.anthropic.com",
+        "platform.claude.com"
+      ],
+      "scenarioErrors": null
+    }
+  },
+  "drift": {
+    "comparedToVersion": null,
+    "isBootstrap": false,
+    "isBackfill": true,
+    "hasTlsDrift": false,
+    "hasBreakingDrift": false,
+    "newTlsHashes": [
+      "1e8df24aafbd9e7e"
+    ],
+    "crossPlatformDivergence": false,
+    "newHosts": [],
+    "oauthChanges": [],
+    "betaAdded": [],
+    "betaRemoved": [],
+    "newModels": []
+  }
+}

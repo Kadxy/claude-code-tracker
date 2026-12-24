@@ -1,0 +1,14 @@
+{
+  "updatedAt": "2026-12-24T07:53:53Z",
+  "latest": "2.1.358",
+  "stable": "2.1.352",
+  "recalledVersions": [],
+  "history": [
+    {
+      "at": "2026-12-24T07:53:53Z",
+      "event": "stable_init",
+      "from": null,
+      "to": "2.1.352"
+    }
+  ]
+}
