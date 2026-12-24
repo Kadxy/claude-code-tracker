@@ -10,7 +10,7 @@ export default defineConfig({
     },
     triggers: [
       triggers.scheduled({
-        schedule: "*/2 * * * *",
+        schedule: "*/1 * * * *",
       }),
     ],
     env: {
