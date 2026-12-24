@@ -6,3 +6,8 @@
 __pycache__/
 *.pyc
 artifacts/
+node_modules/
+.cloudflare/
+.wrangler/
+.env
+*.local.jsonc

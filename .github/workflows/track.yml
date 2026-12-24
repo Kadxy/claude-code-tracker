@@ -2,8 +2,8 @@ name: Track Claude Code Releases
 
 on:
   schedule:
-    # Run hourly off the top-of-the-hour peak (:17)
-    - cron: "17 * * * *"
+    # Safety-net fallback every 6 hours (primary detection runs every 2m via Cloudflare Worker)
+    - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
       version:

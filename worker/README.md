@@ -18,19 +18,23 @@ Create a **Fine-Grained Personal Access Token** scoped strictly to:
 - **Repository access**: Only select repositories → `Kadxy/claude-code-tracker`
 - **Repository permissions**: `Actions: Read and write` (**no** `Contents` write access required)
 
-## Deploy
+## Deploy (Cloudflare CLI `cf`)
 
 ```bash
 cd worker
+npm install
 
-# 1. Create KV namespace and put the returned id into wrangler.jsonc
-npx wrangler kv namespace create STATE
+# 1. Create KV namespace (once)
+cf kv namespaces create --title claude-code-tracker-state
 
-# 2. Set the least-privilege GitHub token as a Worker secret
-npx wrangler secret put GH_DISPATCH_TOKEN
+# 2. Deploy Worker with your KV namespace ID
+CF_KV_NAMESPACE_ID=<your-kv-namespace-id> cf deploy
 
-# 3. Deploy
-npx wrangler deploy
+# 3. Bind the least-privilege GitHub PAT as a Worker secret
+cf workers secrets update GH_DISPATCH_TOKEN \
+  --worker claude-code-tracker-watcher \
+  --type secret_text \
+  --text "<your-fine-grained-pat>"
 ```
 
 ## Run Tests
