@@ -121,6 +121,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
+          cache: false
 
       - uses: actions/download-artifact@v4
         with:
@@ -177,6 +178,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
+          cache: false
 
       - name: Build probe & update official Bun TLS baselines
         env:

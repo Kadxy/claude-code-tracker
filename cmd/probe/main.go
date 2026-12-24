@@ -158,6 +158,12 @@ func verifyBinaryAgainstManifest(binPath, manifestPath, platform string) error {
 }
 
 func runClaudeProbe(binPath, version, platform string, timeout time.Duration) (*PlatformProbeReport, error) {
+	absBin, err := filepath.Abs(binPath)
+	if err != nil {
+		return nil, err
+	}
+	binPath = absBin
+
 	tmpRoot, err := os.MkdirTemp("", "cc-blackbox-probe-*")
 	if err != nil {
 		return nil, err
