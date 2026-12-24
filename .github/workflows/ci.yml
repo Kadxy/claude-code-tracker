@@ -35,5 +35,7 @@ jobs:
       - name: Go tests (-race)
         run: go test -race -v ./...
 
-      - name: Python syntax check
-        run: python3 -m py_compile scripts/aggregate.py scripts/probe_bun_releases.py
+      - name: Python syntax & unit tests
+        run: |
+          python3 -m py_compile scripts/aggregate.py scripts/probe_bun_releases.py scripts/test_aggregate.py
+          python3 -m unittest discover -s scripts -p "test_*.py" -v

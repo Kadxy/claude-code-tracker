@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Specific Claude Code version to probe (leave empty for latest)"
+        description: "Specific Claude Code version to probe (leave empty to track official latest/stable)"
         required: false
         default: ""
       force:
@@ -31,66 +31,112 @@ env:
 
 jobs:
   check:
-    name: Check Latest Release
+    name: Check Releases & Channels
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      should_run: ${{ steps.resolve.outputs.should_run }}
+      need_probe: ${{ steps.resolve.outputs.need_probe }}
+      channels_changed: ${{ steps.resolve.outputs.channels_changed }}
       version: ${{ steps.resolve.outputs.version }}
-      commit: ${{ steps.resolve.outputs.commit }}
+      official_latest: ${{ steps.resolve.outputs.official_latest }}
+      official_stable: ${{ steps.resolve.outputs.official_stable }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Check official latest version & manifest
+      - name: Check official latest/stable channels & manifest
         id: resolve
         env:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_FORCE: ${{ inputs.force }}
         run: |
           set -euo pipefail
-          if [[ -n "${INPUT_VERSION}" ]]; then
-            VER="${INPUT_VERSION}"
-          else
-            VER="$(curl -fsSL --retry 3 "${RELEASE_BASE_URL}/latest" | tr -d '[:space:]')"
-          fi
-          echo "Resolved version: ${VER}"
+          OFFICIAL_LATEST="$(curl -fsSL --retry 3 "${RELEASE_BASE_URL}/latest" | tr -d '[:space:]')"
+          OFFICIAL_STABLE="$(curl -fsSL --retry 3 "${RELEASE_BASE_URL}/stable" | tr -d '[:space:]' || true)"
+          echo "Official channels: latest=${OFFICIAL_LATEST} stable=${OFFICIAL_STABLE}"
 
           mkdir -p artifacts
-          curl -fsSL --retry 3 "${RELEASE_BASE_URL}/${VER}/manifest.json" -o artifacts/manifest.json
+          DECISION="$(python3 - "${OFFICIAL_LATEST}" "${OFFICIAL_STABLE}" "${INPUT_VERSION}" "${INPUT_FORCE}" "${RELEASE_BASE_URL}" <<'PY'
+          import json, pathlib, sys, urllib.request
 
-          SHOULD_RUN="$(python3 - "${VER}" "${INPUT_FORCE}" <<'PY'
-          import json, pathlib, sys
-          ver = sys.argv[1]
-          force = sys.argv[2].lower() == "true"
-          manifest = json.loads(pathlib.Path("artifacts/manifest.json").read_text("utf-8"))
-          if force:
-              print("true")
-              sys.exit(0)
-          vfile = pathlib.Path(f"data/versions/{ver}.json")
-          if not vfile.is_file():
-              print("true")
-              sys.exit(0)
-          prev = json.loads(vfile.read_text("utf-8"))
-          prev_commit = prev.get("commit")
-          prev_linux = (prev.get("manifestPlatforms") or {}).get("linux-x64", {}).get("checksum")
-          cur_linux = (manifest.get("platforms") or {}).get("linux-x64", {}).get("checksum")
-          if prev_commit != manifest.get("commit") or prev_linux != cur_linux:
-              print("true")
+          official_latest, official_stable, input_ver, force_raw, base_url = sys.argv[1:6]
+          force = force_raw.lower() == "true"
+
+          def fetch_manifest(v: str) -> dict:
+              url = f"{base_url}/{v}/manifest.json"
+              req = urllib.request.Request(url, headers={"User-Agent": "claude-code-tracker/1.0"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.loads(r.read().decode("utf-8"))
+
+          def needs_probe(v: str) -> tuple[bool, dict | None]:
+              if not v:
+                  return False, None
+              vfile = pathlib.Path(f"data/versions/{v}.json")
+              if force or not vfile.is_file():
+                  return True, fetch_manifest(v)
+              prev = json.loads(vfile.read_text("utf-8"))
+              manifest = fetch_manifest(v)
+              prev_linux = (prev.get("manifestPlatforms") or {}).get("linux-x64", {}).get("checksum")
+              cur_linux = (manifest.get("platforms") or {}).get("linux-x64", {}).get("checksum")
+              if prev.get("commit") != manifest.get("commit") or prev_linux != cur_linux:
+                  return True, manifest
+              return False, None
+
+          channels_file = pathlib.Path("data/channels.json")
+          prev_channels = json.loads(channels_file.read_text("utf-8")) if channels_file.is_file() else {}
+          channels_changed = (
+              prev_channels.get("latest") != official_latest
+              or (bool(official_stable) and prev_channels.get("stable") != official_stable)
+          )
+
+          target_ver = ""
+          manifest_doc = None
+          if input_ver:
+              need, manifest_doc = needs_probe(input_ver)
+              if need:
+                  target_ver = input_ver
           else:
-              print("false")
+              need_l, man_l = needs_probe(official_latest)
+              if need_l:
+                  target_ver = official_latest
+                  manifest_doc = man_l
+              elif official_stable and official_stable != official_latest:
+                  # Auto-backfill official stable once if not yet recorded
+                  st_file = pathlib.Path(f"data/versions/{official_stable}.json")
+                  if not st_file.is_file():
+                      target_ver = official_stable
+                      manifest_doc = fetch_manifest(official_stable)
+
+          if manifest_doc is not None:
+              pathlib.Path("artifacts/manifest.json").write_text(
+                  json.dumps(manifest_doc, indent=2) + "\n", encoding="utf-8"
+              )
+
+          print(json.dumps({
+              "need_probe": "true" if target_ver else "false",
+              "channels_changed": "true" if channels_changed else "false",
+              "version": target_ver,
+          }))
           PY
           )"
 
-          COMMIT="$(python3 -c 'import json; print(json.load(open("artifacts/manifest.json")).get("commit",""))')"
-          echo "should_run=${SHOULD_RUN}" >> "$GITHUB_OUTPUT"
-          echo "version=${VER}" >> "$GITHUB_OUTPUT"
-          echo "commit=${COMMIT}" >> "$GITHUB_OUTPUT"
-          echo "version=${VER} commit=${COMMIT} should_run=${SHOULD_RUN}"
+          NEED_PROBE="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["need_probe"])' "$DECISION")"
+          CHANNELS_CHANGED="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["channels_changed"])' "$DECISION")"
+          TARGET_VER="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["version"])' "$DECISION")"
+
+          {
+            echo "need_probe=${NEED_PROBE}"
+            echo "channels_changed=${CHANNELS_CHANGED}"
+            echo "version=${TARGET_VER}"
+            echo "official_latest=${OFFICIAL_LATEST}"
+            echo "official_stable=${OFFICIAL_STABLE}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Decision: need_probe=${NEED_PROBE} channels_changed=${CHANNELS_CHANGED} target=${TARGET_VER:-<none>}"
 
       - name: Upload manifest artifact
-        if: steps.resolve.outputs.should_run == 'true'
+        if: steps.resolve.outputs.need_probe == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: manifest
@@ -101,7 +147,7 @@ jobs:
   probe:
     name: Probe (${{ matrix.platform }})
     needs: check
-    if: needs.check.outputs.should_run == 'true'
+    if: needs.check.outputs.need_probe == 'true'
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -178,7 +224,7 @@ jobs:
   bun-match:
     name: Official Bun TLS Baseline
     needs: check
-    if: needs.check.outputs.should_run == 'true'
+    if: needs.check.outputs.need_probe == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -214,7 +260,13 @@ jobs:
   aggregate:
     name: Aggregate, Commit & Alert
     needs: [check, probe, bun-match]
-    if: needs.check.outputs.should_run == 'true'
+    if: |
+      !cancelled() &&
+      needs.check.result == 'success' &&
+      (
+        (needs.check.outputs.need_probe == 'true' && needs.probe.result == 'success' && needs.bun-match.result == 'success') ||
+        (needs.check.outputs.need_probe != 'true' && needs.check.outputs.channels_changed == 'true')
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -223,35 +275,59 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Download manifest artifact
+        if: needs.check.outputs.need_probe == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: manifest
           path: artifacts
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Download Bun baseline artifact
+        if: needs.check.outputs.need_probe == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: bun-runtimes
           path: artifacts
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Download platform probe artifacts
+        if: needs.check.outputs.need_probe == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: probe-*
           path: artifacts/probes
           merge-multiple: true
 
-      - name: Aggregate snapshots & evaluate drift
+      - name: Aggregate snapshots & sync channels
         id: agg
+        env:
+          NEED_PROBE: ${{ needs.check.outputs.need_probe }}
+          OFFICIAL_LATEST: ${{ needs.check.outputs.official_latest }}
+          OFFICIAL_STABLE: ${{ needs.check.outputs.official_stable }}
         run: |
           set -euo pipefail
-          python3 scripts/aggregate.py \
-            --manifest artifacts/manifest.json \
-            --probes-dir artifacts/probes \
-            --bun-runtimes artifacts/bun-runtimes.json \
-            --repo-root . \
-            --drift-report-md artifacts/drift-report.md \
-            --github-output "$GITHUB_OUTPUT"
+          mkdir -p artifacts
+          if [[ "${NEED_PROBE}" == "true" ]]; then
+            python3 scripts/aggregate.py \
+              --manifest artifacts/manifest.json \
+              --probes-dir artifacts/probes \
+              --bun-runtimes artifacts/bun-runtimes.json \
+              --official-latest "${OFFICIAL_LATEST}" \
+              --official-stable "${OFFICIAL_STABLE}" \
+              --repo-root . \
+              --drift-report-md artifacts/drift-report.md \
+              --github-output "$GITHUB_OUTPUT"
+          else
+            python3 scripts/aggregate.py \
+              --sync-channels-only \
+              --official-latest "${OFFICIAL_LATEST}" \
+              --official-stable "${OFFICIAL_STABLE}" \
+              --repo-root . \
+              --github-output "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit & push updated tracker data
+        env:
+          COMMIT_MSG: ${{ steps.agg.outputs.commit_message }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -259,10 +335,18 @@ jobs:
           git add data/ README.md
           if git diff --cached --quiet; then
             echo "No changes to commit."
-          else
-            git commit -m "track(release): Claude Code ${{ steps.agg.outputs.version }}"
-            git push
+            exit 0
           fi
+          git commit -m "${COMMIT_MSG}"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push failed (attempt ${attempt}), rebasing on origin/main..."
+            git pull --rebase --autostash origin main
+          done
+          echo "ERROR: failed to push after 3 attempts" >&2
+          exit 1
 
       - name: Open GitHub Issue on Drift
         if: steps.agg.outputs.has_breaking_drift == 'true'
@@ -282,14 +366,16 @@ jobs:
             --label "drift" \
             --body-file artifacts/drift-report.md
 
-      - name: Optional Telegram notification on Drift
-        if: steps.agg.outputs.has_breaking_drift == 'true'
+      - name: Optional Telegram notification on Drift or Rollback
+        if: steps.agg.outputs.has_breaking_drift == 'true' || steps.agg.outputs.latest_rolled_back == 'true'
         env:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
           VER: ${{ steps.agg.outputs.version }}
           HASHES: ${{ steps.agg.outputs.structural_hashes }}
           BUNS: ${{ steps.agg.outputs.matched_buns }}
+          ROLLED_BACK: ${{ steps.agg.outputs.latest_rolled_back }}
+          RECALLED: ${{ steps.agg.outputs.recalled_version }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -297,8 +383,13 @@ jobs:
             echo "Telegram secrets not configured; skipping."
             exit 0
           fi
-          MSG=$(printf 'Claude Code %s drift detected!\nHashes: %s\nMatched Bun: %s\nhttps://github.com/%s/blob/main/data/versions/%s.json' \
-            "${VER}" "${HASHES}" "${BUNS:-NONE}" "${REPO}" "${VER}")
+          if [[ "${ROLLED_BACK}" == "true" ]]; then
+            MSG=$(printf 'Claude Code latest rolled back: %s -> %s\nhttps://github.com/%s' \
+              "${RECALLED}" "${VER}" "${REPO}")
+          else
+            MSG=$(printf 'Claude Code %s drift detected!\nHashes: %s\nMatched Bun: %s\nhttps://github.com/%s/blob/main/data/versions/%s.json' \
+              "${VER}" "${HASHES}" "${BUNS:-NONE}" "${REPO}" "${VER}")
+          fi
           curl -fsS -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TG_CHAT}" \
             --data-urlencode "text=${MSG}" >/dev/null
