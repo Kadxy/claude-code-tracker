@@ -1,0 +1,24 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "claude-code-tracker-watcher",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
+  "triggers": {
+    "crons": ["*/2 * * * *"]
+  },
+  "vars": {
+    "GH_REPO": "Kadxy/claude-code-tracker",
+    "GH_WORKFLOW": "track.yml",
+    "GH_REF": "main",
+    "RELEASE_BASE_URL": "https://downloads.claude.ai/claude-code-releases"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "STATE",
+      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+    }
+  ]
+}
