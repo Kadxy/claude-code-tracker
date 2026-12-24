@@ -279,10 +279,8 @@ jobs:
             echo "Telegram secrets not configured; skipping."
             exit 0
           fi
-          MSG="Claude Code ${VER} drift detected!
-Hashes: ${HASHES}
-Matched Bun: ${BUNS:-NONE}
-https://github.com/${REPO}/blob/main/data/versions/${VER}.json"
+          MSG=$(printf 'Claude Code %s drift detected!\nHashes: %s\nMatched Bun: %s\nhttps://github.com/%s/blob/main/data/versions/%s.json' \
+            "${VER}" "${HASHES}" "${BUNS:-NONE}" "${REPO}" "${VER}")
           curl -fsS -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TG_CHAT}" \
             --data-urlencode "text=${MSG}" >/dev/null
