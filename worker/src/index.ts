@@ -1,205 +1,96 @@
 export interface Env {
-  STATE: KVNamespace;
   GH_DISPATCH_TOKEN: string;
-  GH_REPO: string;
-  GH_WORKFLOW: string;
-  GH_REF: string;
-  RELEASE_BASE_URL: string;
-}
-
-export interface StoredChannels {
-  latest: string;
-  stable: string;
-  prevLatest?: string;
-  prevStable?: string;
-  seededAt?: string;
-  lastDispatchedAt?: string;
+  GH_REPO?: string;
+  GH_WORKFLOW?: string;
+  GH_REF?: string;
+  RELEASE_BASE_URL?: string;
 }
 
 export interface CheckResult {
-  checkedAt: string;
   officialLatest: string;
   officialStable: string;
-  previousLatest: string | null;
-  previousStable: string | null;
-  changed: boolean;
-  dispatched: boolean;
-  seededFromRepo?: boolean;
+  repoLatest: string | null;
+  repoStable: string | null;
+  action: "unchanged" | "in_flight" | "failure_backoff" | "dispatched";
 }
 
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/;
-const STATE_KEY = "channels";
+const FAILURE_BACKOFF_MS = 15 * 60 * 1000;
 
-async function fetchChannelText(url: string): Promise<string> {
-  const resp = await fetch(url, {
-    headers: {
-      "User-Agent": "claude-code-tracker-watcher/1.0",
-      "Cache-Control": "no-cache",
-    },
-    // Cloudflare Workers fetch option to bypass edge cache
+async function fetchVersion(url: string): Promise<string> {
+  const res = await fetch(url, {
+    headers: { "User-Agent": "claude-code-tracker-watcher/1.0", "Cache-Control": "no-cache" },
     cf: { cacheTtl: 0, cacheEverything: false },
   } as RequestInit);
-  if (!resp.ok) {
-    throw new Error(`GET ${url} failed: HTTP ${resp.status}`);
-  }
-  const text = (await resp.text()).trim();
-  if (!SEMVER_RE.test(text)) {
-    throw new Error(`GET ${url} returned invalid version string: ${JSON.stringify(text.slice(0, 64))}`);
-  }
-  return text;
+  if (!res.ok) throw new Error(`GET ${url} -> HTTP ${res.status}`);
+  const ver = (await res.text()).trim();
+  if (!SEMVER_RE.test(ver)) throw new Error(`invalid version from ${url}: ${ver.slice(0, 32)}`);
+  return ver;
 }
 
-async function fetchRepoChannels(repo: string, ref: string): Promise<{ latest: string; stable: string } | null> {
-  const url = `https://raw.githubusercontent.com/${repo}/${ref}/data/channels.json`;
-  try {
-    const resp = await fetch(url, {
-      headers: { "User-Agent": "claude-code-tracker-watcher/1.0", "Cache-Control": "no-cache" },
-      cf: { cacheTtl: 0, cacheEverything: false },
-    } as RequestInit);
-    if (!resp.ok) return null;
-    const doc = (await resp.json()) as { latest?: string; stable?: string };
-    const latest = String(doc.latest || "").trim();
-    const stable = String(doc.stable || "").trim();
-    if (!SEMVER_RE.test(latest)) return null;
-    return { latest, stable: SEMVER_RE.test(stable) ? stable : "" };
-  } catch {
-    return null;
-  }
-}
-
-async function triggerWorkflowDispatch(env: Env): Promise<void> {
-  if (!env.GH_DISPATCH_TOKEN) {
-    throw new Error("GH_DISPATCH_TOKEN secret is not configured");
-  }
+function ghFetch(env: Env, path: string, init: RequestInit = {}): Promise<Response> {
+  if (!env.GH_DISPATCH_TOKEN) throw new Error("GH_DISPATCH_TOKEN is not configured");
   const repo = env.GH_REPO || "Kadxy/claude-code-tracker";
-  const workflow = env.GH_WORKFLOW || "track.yml";
-  const ref = env.GH_REF || "main";
-  const url = `https://api.github.com/repos/${repo}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
-
-  const resp = await fetch(url, {
-    method: "POST",
+  return fetch(`https://api.github.com/repos/${repo}${path}`, {
+    ...init,
     headers: {
       Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": "claude-code-tracker-watcher/1.0",
-      "Content-Type": "application/json",
+      ...init.headers,
     },
-    body: JSON.stringify({ ref }),
   });
-
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => "");
-    throw new Error(`GitHub workflow_dispatch failed: HTTP ${resp.status} ${errText.slice(0, 200)}`);
-  }
 }
 
-export async function checkAndDispatch(env: Env): Promise<CheckResult> {
-  const checkedAt = new Date().toISOString();
-  const baseUrl = (env.RELEASE_BASE_URL || "https://downloads.claude.ai/claude-code-releases").replace(/\/+$/, "");
-  const repo = env.GH_REPO || "Kadxy/claude-code-tracker";
+export async function checkAndDispatch(env: Env, nowMs = Date.now()): Promise<CheckResult> {
+  const base = (env.RELEASE_BASE_URL || "https://downloads.claude.ai/claude-code-releases").replace(/\/+$/, "");
+  const workflow = encodeURIComponent(env.GH_WORKFLOW || "track.yml");
   const ref = env.GH_REF || "main";
 
-  const [officialLatest, officialStable] = await Promise.all([
-    fetchChannelText(`${baseUrl}/latest`),
-    fetchChannelText(`${baseUrl}/stable`),
+  const [officialLatest, officialStable, channelsRes] = await Promise.all([
+    fetchVersion(`${base}/latest`),
+    fetchVersion(`${base}/stable`),
+    ghFetch(env, `/contents/data/channels.json?ref=${encodeURIComponent(ref)}`, {
+      headers: { Accept: "application/vnd.github.raw+json" },
+    }),
   ]);
 
-  let saved = (await env.STATE.get(STATE_KEY, "json")) as StoredChannels | null;
-  let seededFromRepo = false;
-
-  // Cold-start seed from repo data/channels.json so first run avoids a redundant dispatch
-  if (!saved) {
-    const seed = await fetchRepoChannels(repo, ref);
-    if (seed) {
-      saved = {
-        latest: seed.latest,
-        stable: seed.stable,
-        seededAt: checkedAt,
-      };
-      seededFromRepo = true;
-      if (seed.latest === officialLatest && seed.stable === officialStable) {
-        await env.STATE.put(STATE_KEY, JSON.stringify(saved));
-        return {
-          checkedAt,
-          officialLatest,
-          officialStable,
-          previousLatest: seed.latest,
-          previousStable: seed.stable,
-          changed: false,
-          dispatched: false,
-          seededFromRepo: true,
-        };
-      }
-    }
+  let repoLatest: string | null = null;
+  let repoStable: string | null = null;
+  if (channelsRes.ok) {
+    const doc = (await channelsRes.json()) as { latest?: string; stable?: string };
+    repoLatest = doc.latest?.trim() || null;
+    repoStable = doc.stable?.trim() || null;
+  } else if (channelsRes.status !== 404) {
+    throw new Error(`GET data/channels.json -> HTTP ${channelsRes.status}`);
   }
 
-  const prevLatest = saved?.latest ?? null;
-  const prevStable = saved?.stable ?? null;
-  const changed = prevLatest !== officialLatest || prevStable !== officialStable;
+  const baseResult = { officialLatest, officialStable, repoLatest, repoStable };
+  if (repoLatest === officialLatest && repoStable === officialStable) return { ...baseResult, action: "unchanged" };
 
-  if (!changed) {
-    return {
-      checkedAt,
-      officialLatest,
-      officialStable,
-      previousLatest: prevLatest,
-      previousStable: prevStable,
-      changed: false,
-      dispatched: false,
-    };
+  const runsRes = await ghFetch(env, `/actions/workflows/${workflow}/runs?per_page=1`);
+  if (!runsRes.ok) throw new Error(`GET workflow runs -> HTTP ${runsRes.status}`);
+  const top = ((await runsRes.json()) as { workflow_runs?: Array<{ status?: string; conclusion?: string | null; updated_at?: string }> }).workflow_runs?.[0];
+  if (top && top.status !== "completed") return { ...baseResult, action: "in_flight" };
+  if (top?.conclusion && top.conclusion !== "success" && top.updated_at && nowMs - Date.parse(top.updated_at) < FAILURE_BACKOFF_MS) {
+    return { ...baseResult, action: "failure_backoff" };
   }
 
-  // Only update KV AFTER GitHub accepts the dispatch (204), ensuring automatic retry on transient failure.
-  await triggerWorkflowDispatch(env);
-
-  const nextState: StoredChannels = {
-    latest: officialLatest,
-    stable: officialStable,
-    prevLatest: prevLatest ?? undefined,
-    prevStable: prevStable ?? undefined,
-    lastDispatchedAt: checkedAt,
-  };
-  await env.STATE.put(STATE_KEY, JSON.stringify(nextState));
-
-  return {
-    checkedAt,
-    officialLatest,
-    officialStable,
-    previousLatest: prevLatest,
-    previousStable: prevStable,
-    changed: true,
-    dispatched: true,
-    seededFromRepo,
-  };
+  const dispatchRes = await ghFetch(env, `/actions/workflows/${workflow}/dispatches`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ref }),
+  });
+  if (!dispatchRes.ok) throw new Error(`POST workflow_dispatch -> HTTP ${dispatchRes.status}`);
+  return { ...baseResult, action: "dispatched" };
 }
 
 export default {
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(
-      checkAndDispatch(env).then(
-        (res) => {
-          console.log(JSON.stringify({ event: "cron_check", ...res }));
-        },
-        (err) => {
-          console.error(JSON.stringify({ event: "cron_error", error: String(err) }));
-          throw err;
-        },
-      ),
-    );
+  scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): void {
+    ctx.waitUntil(checkAndDispatch(env).then((res) => console.log(JSON.stringify(res))));
   },
-
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
-    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health" || url.pathname === "/status")) {
-      const saved = (await env.STATE.get(STATE_KEY, "json")) as StoredChannels | null;
-      return Response.json({
-        ok: true,
-        repo: env.GH_REPO || "Kadxy/claude-code-tracker",
-        workflow: env.GH_WORKFLOW || "track.yml",
-        state: saved,
-      });
-    }
+  fetch(): Response {
     return new Response("Not Found", { status: 404 });
   },
 };

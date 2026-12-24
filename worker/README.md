@@ -1,15 +1,14 @@
 # Cloudflare Worker Watcher (`claude-code-tracker-watcher`)
 
-Lightweight Cloudflare Worker Cron Trigger (`*/2 * * * *`, every 2 minutes) that watches
-`downloads.claude.ai/claude-code-releases/latest` and `/stable`, compares them against
-a Cloudflare KV namespace, and fires GitHub Actions `workflow_dispatch` on `track.yml`
-only when a release changes or rolls back.
+Stateless, zero-KV Cloudflare Worker Cron Trigger (`*/2 * * * *`, every 2 minutes) that
+compares `downloads.claude.ai/claude-code-releases/{latest,stable}` against this repo's
+`data/channels.json` via the GitHub API and triggers `workflow_dispatch` on `track.yml`
+whenever a release or rollback occurs.
 
-## Free-Tier Budget
-
-- **Cron ticks**: 720 / day (free tier: 100,000 / day)
-- **KV reads**: 720 / day (free tier: 100,000 / day)
-- **KV writes**: ~1–3 / day only on channel changes (free tier: 1,000 / day)
+- **Zero external storage**: `data/channels.json` in Git is the single source of truth.
+- **Built-in dedup & backoff**: skips dispatch when a run is already queued/in-progress,
+  and backs off 15 minutes after a failed run.
+- **Free-tier friendly**: 720 ticks/day (0.72% of Cloudflare's 100,000/day free quota).
 
 ## Least-Privilege GitHub Token
 
@@ -18,19 +17,13 @@ Create a **Fine-Grained Personal Access Token** scoped strictly to:
 - **Repository access**: Only select repositories → `Kadxy/claude-code-tracker`
 - **Repository permissions**: `Actions: Read and write` (**no** `Contents` write access required)
 
-## Deploy (Cloudflare CLI `cf`)
+## Deploy (`cf` CLI)
 
 ```bash
 cd worker
 npm install
+cf deploy
 
-# 1. Create KV namespace (once)
-cf kv namespaces create --title claude-code-tracker-state
-
-# 2. Deploy Worker with your KV namespace ID
-CF_KV_NAMESPACE_ID=<your-kv-namespace-id> cf deploy
-
-# 3. Bind the least-privilege GitHub PAT as a Worker secret
 cf workers secrets update GH_DISPATCH_TOKEN \
   --worker claude-code-tracker-watcher \
   --type secret_text \
