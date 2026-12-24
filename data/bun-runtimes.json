@@ -1,0 +1,462 @@
+{
+  "latestOfficialBun": "1.5.0",
+  "runtimes": [
+    {
+      "version": "1.5.0",
+      "tag": "bun-v1.5.0",
+      "publishedAt": "2026-12-18T22:02:22Z",
+      "probedAt": "2026-12-24T07:43:25Z",
+      "archiveSha256": {
+        "linux/amd64": "a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e",
+        "linux/arm64": "24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159",
+        "darwin/amd64": "02fc11bf84ae4fc0ff8b63e744f4e25599a277109e144f65b0e2f491bc9e29d5",
+        "darwin/arm64": "f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67"
+      },
+      "structuralHashes": [
+        "01321105644b5373",
+        "1e8df24aafbd9e7e",
+        "d731d1657410deac"
+      ],
+      "stacks": {
+        "fetch": {
+          "structuralHash": "d731d1657410deac",
+          "ja3Hash": "1523504b38f0fae0d881d4b6554aac1b",
+          "ja3String": "771,4865-4866-4867-49195-49199-49196-49200-52393-52392-49161-49171-49162-49172-156-157-47-53,0-23-65281-10-11-35-16-5-13-18-51-45-43,4588-29-23-24,0",
+          "ja4": "t13d1713h1_5b57614c22b0_cede769a2fb3",
+          "legacyVersion": "0x0303",
+          "cipherSuites": [
+            "0x1301",
+            "0x1302",
+            "0x1303",
+            "0xc02b",
+            "0xc02f",
+            "0xc02c",
+            "0xc030",
+            "0xcca9",
+            "0xcca8",
+            "0xc009",
+            "0xc013",
+            "0xc00a",
+            "0xc014",
+            "0x009c",
+            "0x009d",
+            "0x002f",
+            "0x0035"
+          ],
+          "supportedGroups": [
+            "0x11ec",
+            "0x001d",
+            "0x0017",
+            "0x0018"
+          ],
+          "supportedVersions": [
+            "0x0304",
+            "0x0303"
+          ],
+          "alpn": [
+            "http/1.1"
+          ],
+          "signatureAlgorithms": [
+            "0x0905",
+            "0x0906",
+            "0x0904",
+            "0x0403",
+            "0x0804",
+            "0x0401",
+            "0x0503",
+            "0x0805",
+            "0x0501",
+            "0x0806",
+            "0x0601",
+            "0x0807",
+            "0x0603",
+            "0x0201"
+          ],
+          "staticExtensions": [
+            23,
+            65281,
+            10,
+            11,
+            16,
+            5,
+            13,
+            18,
+            51,
+            45,
+            43
+          ],
+          "ecPointFormats": "AA==",
+          "pskModes": "AQ==",
+          "hosts": null,
+          "endpoints": null,
+          "scenarios": null
+        },
+        "node-https": {
+          "structuralHash": "1e8df24aafbd9e7e",
+          "ja3Hash": "5355e3851d76d069ab8a98fdb51cf1b4",
+          "ja3String": "771,4865-4866-4867-49199-49195-49200-49196-49191-52393-52392-49161-49171-49162-49172-156-157-47-53,0-23-65281-10-11-35-13-51-45-43,4588-29-23-24,0",
+          "ja4": "t13d181000_5d04281c6031_be631e386201",
+          "legacyVersion": "0x0303",
+          "cipherSuites": [
+            "0x1301",
+            "0x1302",
+            "0x1303",
+            "0xc02f",
+            "0xc02b",
+            "0xc030",
+            "0xc02c",
+            "0xc027",
+            "0xcca9",
+            "0xcca8",
+            "0xc009",
+            "0xc013",
+            "0xc00a",
+            "0xc014",
+            "0x009c",
+            "0x009d",
+            "0x002f",
+            "0x0035"
+          ],
+          "supportedGroups": [
+            "0x11ec",
+            "0x001d",
+            "0x0017",
+            "0x0018"
+          ],
+          "supportedVersions": [
+            "0x0304",
+            "0x0303"
+          ],
+          "alpn": null,
+          "signatureAlgorithms": [
+            "0x0905",
+            "0x0906",
+            "0x0904",
+            "0x0403",
+            "0x0804",
+            "0x0401",
+            "0x0503",
+            "0x0805",
+            "0x0501",
+            "0x0806",
+            "0x0601",
+            "0x0807",
+            "0x0603",
+            "0x0201"
+          ],
+          "staticExtensions": [
+            23,
+            65281,
+            10,
+            11,
+            13,
+            51,
+            45,
+            43
+          ],
+          "ecPointFormats": "AA==",
+          "pskModes": "AQ==",
+          "hosts": null,
+          "endpoints": null,
+          "scenarios": null
+        },
+        "node-https-alpn": {
+          "structuralHash": "01321105644b5373",
+          "ja3Hash": "0a451d3541f52215f28b05c72c03f448",
+          "ja3String": "771,4865-4866-4867-49199-49195-49200-49196-49191-52393-52392-49161-49171-49162-49172-156-157-47-53,0-23-65281-10-11-35-16-13-51-45-43,4588-29-23-24,0",
+          "ja4": "t13d1811h1_5d04281c6031_be631e386201",
+          "legacyVersion": "0x0303",
+          "cipherSuites": [
+            "0x1301",
+            "0x1302",
+            "0x1303",
+            "0xc02f",
+            "0xc02b",
+            "0xc030",
+            "0xc02c",
+            "0xc027",
+            "0xcca9",
+            "0xcca8",
+            "0xc009",
+            "0xc013",
+            "0xc00a",
+            "0xc014",
+            "0x009c",
+            "0x009d",
+            "0x002f",
+            "0x0035"
+          ],
+          "supportedGroups": [
+            "0x11ec",
+            "0x001d",
+            "0x0017",
+            "0x0018"
+          ],
+          "supportedVersions": [
+            "0x0304",
+            "0x0303"
+          ],
+          "alpn": [
+            "http/1.1"
+          ],
+          "signatureAlgorithms": [
+            "0x0905",
+            "0x0906",
+            "0x0904",
+            "0x0403",
+            "0x0804",
+            "0x0401",
+            "0x0503",
+            "0x0805",
+            "0x0501",
+            "0x0806",
+            "0x0601",
+            "0x0807",
+            "0x0603",
+            "0x0201"
+          ],
+          "staticExtensions": [
+            23,
+            65281,
+            10,
+            11,
+            16,
+            13,
+            51,
+            45,
+            43
+          ],
+          "ecPointFormats": "AA==",
+          "pskModes": "AQ==",
+          "hosts": null,
+          "endpoints": null,
+          "scenarios": null
+        }
+      }
+    },
+    {
+      "version": "1.4.5",
+      "tag": "bun-v1.4.5",
+      "publishedAt": "2026-11-19T08:47:28Z",
+      "probedAt": "2026-12-24T07:43:26Z",
+      "archiveSha256": {
+        "linux/amd64": "94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb",
+        "linux/arm64": "18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84",
+        "darwin/amd64": "a4972e778cce4b6a194d7d289f326aa61576d71d80b7a53e9da2f3739566e5fd",
+        "darwin/arm64": "b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10"
+      },
+      "structuralHashes": [
+        "715e64ea9e73ad90",
+        "a1cc5b8a8379e538",
+        "e49e61a3c4ecc0ef"
+      ],
+      "stacks": {
+        "fetch": {
+          "structuralHash": "715e64ea9e73ad90",
+          "ja3Hash": "1523504b38f0fae0d881d4b6554aac1b",
+          "ja3String": "771,4865-4866-4867-49195-49199-49196-49200-52393-52392-49161-49171-49162-49172-156-157-47-53,0-23-65281-10-11-35-16-5-13-18-51-45-43,4588-29-23-24,0",
+          "ja4": "t13d1713h1_5b57614c22b0_7f527383e249",
+          "legacyVersion": "0x0303",
+          "cipherSuites": [
+            "0x1301",
+            "0x1302",
+            "0x1303",
+            "0xc02b",
+            "0xc02f",
+            "0xc02c",
+            "0xc030",
+            "0xcca9",
+            "0xcca8",
+            "0xc009",
+            "0xc013",
+            "0xc00a",
+            "0xc014",
+            "0x009c",
+            "0x009d",
+            "0x002f",
+            "0x0035"
+          ],
+          "supportedGroups": [
+            "0x11ec",
+            "0x001d",
+            "0x0017",
+            "0x0018"
+          ],
+          "supportedVersions": [
+            "0x0304",
+            "0x0303"
+          ],
+          "alpn": [
+            "http/1.1"
+          ],
+          "signatureAlgorithms": [
+            "0x0403",
+            "0x0804",
+            "0x0401",
+            "0x0503",
+            "0x0805",
+            "0x0501",
+            "0x0806",
+            "0x0601",
+            "0x0807",
+            "0x0603",
+            "0x0201"
+          ],
+          "staticExtensions": [
+            23,
+            65281,
+            10,
+            11,
+            16,
+            5,
+            13,
+            18,
+            51,
+            45,
+            43
+          ],
+          "ecPointFormats": "AA==",
+          "pskModes": "AQ==",
+          "hosts": null,
+          "endpoints": null,
+          "scenarios": null
+        },
+        "node-https": {
+          "structuralHash": "e49e61a3c4ecc0ef",
+          "ja3Hash": "5355e3851d76d069ab8a98fdb51cf1b4",
+          "ja3String": "771,4865-4866-4867-49199-49195-49200-49196-49191-52393-52392-49161-49171-49162-49172-156-157-47-53,0-23-65281-10-11-35-13-51-45-43,4588-29-23-24,0",
+          "ja4": "t13d181000_5d04281c6031_25d8bb11352d",
+          "legacyVersion": "0x0303",
+          "cipherSuites": [
+            "0x1301",
+            "0x1302",
+            "0x1303",
+            "0xc02f",
+            "0xc02b",
+            "0xc030",
+            "0xc02c",
+            "0xc027",
+            "0xcca9",
+            "0xcca8",
+            "0xc009",
+            "0xc013",
+            "0xc00a",
+            "0xc014",
+            "0x009c",
+            "0x009d",
+            "0x002f",
+            "0x0035"
+          ],
+          "supportedGroups": [
+            "0x11ec",
+            "0x001d",
+            "0x0017",
+            "0x0018"
+          ],
+          "supportedVersions": [
+            "0x0304",
+            "0x0303"
+          ],
+          "alpn": null,
+          "signatureAlgorithms": [
+            "0x0403",
+            "0x0804",
+            "0x0401",
+            "0x0503",
+            "0x0805",
+            "0x0501",
+            "0x0806",
+            "0x0601",
+            "0x0807",
+            "0x0603",
+            "0x0201"
+          ],
+          "staticExtensions": [
+            23,
+            65281,
+            10,
+            11,
+            13,
+            51,
+            45,
+            43
+          ],
+          "ecPointFormats": "AA==",
+          "pskModes": "AQ==",
+          "hosts": null,
+          "endpoints": null,
+          "scenarios": null
+        },
+        "node-https-alpn": {
+          "structuralHash": "a1cc5b8a8379e538",
+          "ja3Hash": "0a451d3541f52215f28b05c72c03f448",
+          "ja3String": "771,4865-4866-4867-49199-49195-49200-49196-49191-52393-52392-49161-49171-49162-49172-156-157-47-53,0-23-65281-10-11-35-16-13-51-45-43,4588-29-23-24,0",
+          "ja4": "t13d1811h1_5d04281c6031_25d8bb11352d",
+          "legacyVersion": "0x0303",
+          "cipherSuites": [
+            "0x1301",
+            "0x1302",
+            "0x1303",
+            "0xc02f",
+            "0xc02b",
+            "0xc030",
+            "0xc02c",
+            "0xc027",
+            "0xcca9",
+            "0xcca8",
+            "0xc009",
+            "0xc013",
+            "0xc00a",
+            "0xc014",
+            "0x009c",
+            "0x009d",
+            "0x002f",
+            "0x0035"
+          ],
+          "supportedGroups": [
+            "0x11ec",
+            "0x001d",
+            "0x0017",
+            "0x0018"
+          ],
+          "supportedVersions": [
+            "0x0304",
+            "0x0303"
+          ],
+          "alpn": [
+            "http/1.1"
+          ],
+          "signatureAlgorithms": [
+            "0x0403",
+            "0x0804",
+            "0x0401",
+            "0x0503",
+            "0x0805",
+            "0x0501",
+            "0x0806",
+            "0x0601",
+            "0x0807",
+            "0x0603",
+            "0x0201"
+          ],
+          "staticExtensions": [
+            23,
+            65281,
+            10,
+            11,
+            16,
+            13,
+            51,
+            45,
+            43
+          ],
+          "ecPointFormats": "AA==",
+          "pskModes": "AQ==",
+          "hosts": null,
+          "endpoints": null,
+          "scenarios": null
+        }
+      }
+    }
+  ]
+}

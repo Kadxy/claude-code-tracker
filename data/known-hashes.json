@@ -1,0 +1,47 @@
+{
+  "updatedAt": "2026-12-24T07:44:00Z",
+  "knownHosts": [
+    "api.anthropic.com",
+    "platform.claude.com"
+  ],
+  "hashes": {
+    "01321105644b5373": {
+      "structuralHash": "01321105644b5373",
+      "ja3Hash": "0a451d3541f52215f28b05c72c03f448",
+      "ja4": "t13d1811h1_5d04281c6031_be631e386201",
+      "alpn": [
+        "http/1.1"
+      ],
+      "cipherCount": 18,
+      "sigAlgCount": 14,
+      "firstSeenVersion": "2.1.358",
+      "firstSeenAt": "2026-12-24T07:44:00Z",
+      "lastSeenVersion": "2.1.358",
+      "matchedBun": [
+        {
+          "bunVersion": "1.5.0",
+          "stack": "node-https-alpn"
+        }
+      ]
+    },
+    "d731d1657410deac": {
+      "structuralHash": "d731d1657410deac",
+      "ja3Hash": "1523504b38f0fae0d881d4b6554aac1b",
+      "ja4": "t13d1713h1_5b57614c22b0_cede769a2fb3",
+      "alpn": [
+        "http/1.1"
+      ],
+      "cipherCount": 17,
+      "sigAlgCount": 14,
+      "firstSeenVersion": "2.1.358",
+      "firstSeenAt": "2026-12-24T07:44:00Z",
+      "lastSeenVersion": "2.1.358",
+      "matchedBun": [
+        {
+          "bunVersion": "1.5.0",
+          "stack": "fetch"
+        }
+      ]
+    }
+  }
+}
