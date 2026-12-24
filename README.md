@@ -15,7 +15,7 @@ Monitors `downloads.claude.ai/claude-code-releases/latest` every hour (with `rep
 ## Latest Release
 
 - **Version**: `2.1.358`
-- **Last Tracked**: `2026-12-24T07:44:00Z`
+- **Last Tracked**: `2026-12-24T07:48:44Z`
 - **Machine-Readable Endpoints**:
   - Latest summary: [`data/latest.json`](data/latest.json)
   - Known TLS hash registry: [`data/known-hashes.json`](data/known-hashes.json)

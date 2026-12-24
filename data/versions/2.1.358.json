@@ -1,6 +1,6 @@
 {
   "version": "2.1.358",
-  "trackedAt": "2026-12-24T07:44:00Z",
+  "trackedAt": "2026-12-24T07:48:44Z",
   "commit": "f6d7097ae9a8616c0119112997c410bb12a086dc",
   "buildDate": "2026-12-24T02:07:36Z",
   "rollbackIndex": 1,
@@ -484,7 +484,7 @@
       "cliVersionOutput": "2.1.358 (Claude Code)",
       "goos": "darwin",
       "goarch": "arm64",
-      "probedAt": "2026-12-24T07:43:41Z",
+      "probedAt": "2026-12-24T07:48:22Z",
       "structuralHashes": [
         "01321105644b5373",
         "d731d1657410deac"
@@ -513,7 +513,7 @@
       "cliVersionOutput": "2.1.358 (Claude Code)",
       "goos": "linux",
       "goarch": "arm64",
-      "probedAt": "2026-12-24T07:43:03Z",
+      "probedAt": "2026-12-24T07:47:48Z",
       "structuralHashes": [
         "01321105644b5373",
         "d731d1657410deac"
@@ -542,7 +542,7 @@
       "cliVersionOutput": "2.1.358 (Claude Code)",
       "goos": "linux",
       "goarch": "amd64",
-      "probedAt": "2026-12-24T07:43:10Z",
+      "probedAt": "2026-12-24T07:47:49Z",
       "structuralHashes": [
         "01321105644b5373",
         "d731d1657410deac"
@@ -571,7 +571,7 @@
       "cliVersionOutput": "2.1.358 (Claude Code)",
       "goos": "windows",
       "goarch": "amd64",
-      "probedAt": "2026-12-24T07:43:25Z",
+      "probedAt": "2026-12-24T07:48:15Z",
       "structuralHashes": [
         "01321105644b5373",
         "d731d1657410deac"
@@ -599,7 +599,7 @@
   },
   "drift": {
     "comparedToVersion": null,
-    "isBootstrap": true,
+    "isBootstrap": false,
     "hasTlsDrift": false,
     "hasBreakingDrift": false,
     "newTlsHashes": [],
