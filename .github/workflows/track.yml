@@ -98,8 +98,8 @@ jobs:
     name: Probe (${{ matrix.platform }})
     needs: check
     if: needs.check.outputs.should_run == 'true'
-    fail-fast: false
     strategy:
+      fail-fast: false
       matrix:
         include:
           - platform: linux-x64
