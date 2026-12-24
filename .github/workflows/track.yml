@@ -265,7 +265,7 @@ jobs:
             --body-file artifacts/drift-report.md
 
       - name: Optional Telegram notification on Drift
-        if: steps.agg.outputs.has_breaking_drift == 'true' && secrets.TELEGRAM_BOT_TOKEN != '' && secrets.TELEGRAM_CHAT_ID != ''
+        if: steps.agg.outputs.has_breaking_drift == 'true'
         env:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -275,6 +275,10 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          if [[ -z "${TG_TOKEN}" || -z "${TG_CHAT}" ]]; then
+            echo "Telegram secrets not configured; skipping."
+            exit 0
+          fi
           MSG="Claude Code ${VER} drift detected!
 Hashes: ${HASHES}
 Matched Bun: ${BUNS:-NONE}
