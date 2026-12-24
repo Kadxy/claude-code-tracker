@@ -124,7 +124,8 @@ class AggregateEdgeCaseTests(unittest.TestCase):
             ])
             self.assertEqual(out1["has_tls_drift"], "false")
             self.assertEqual(json.loads((repo / "data/latest.json").read_text())["version"], "2.1.358")
-            self.assertEqual(json.loads((repo / "data/channels.json").read_text())["stable"], "2.1.352")
+            # Untracked stable=2.1.352 must stay empty in channels.json until 2.1.352.json actually exists
+            self.assertEqual(json.loads((repo / "data/channels.json").read_text())["stable"], "")
 
             # 2. Backfill older stable=2.1.352 (uses 1e8df24aafbd9e7e, still matched in Bun 1.5.0) -> must NOT overwrite latest.json!
             m352 = work / "m352.json"
@@ -140,6 +141,7 @@ class AggregateEdgeCaseTests(unittest.TestCase):
             self.assertEqual(out2["has_tls_drift"], "false")
             self.assertEqual(json.loads((repo / "data/latest.json").read_text())["version"], "2.1.358")
             self.assertEqual(json.loads((repo / "data/stable.json").read_text())["version"], "2.1.352")
+            self.assertEqual(json.loads((repo / "data/channels.json").read_text())["stable"], "2.1.352")
             readme = (repo / "README.md").read_text("utf-8")
             self.assertIn("`latest`", readme)
             self.assertIn("`stable`", readme)
@@ -169,6 +171,63 @@ class AggregateEdgeCaseTests(unittest.TestCase):
             readme_rb = (repo / "README.md").read_text("utf-8")
             self.assertIn("`rolled back`", readme_rb)
             self.assertIn("`latest`, `stable`", readme_rb)
+
+    def test_concurrent_rapid_releases_both_completion_orders(self) -> None:
+        # Order A: 2.1.359 finishes while official already moved to untracked 2.1.360 -> must NOT prematurely write 2.1.360
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            work = repo / "_work"
+            work.mkdir()
+            bun_path = work / "bun.json"
+            bun_path.write_text(json.dumps(make_bun()), "utf-8")
+
+            for ver, off_l in [("2.1.358", "2.1.358"), ("2.1.359", "2.1.360"), ("2.1.360", "2.1.360")]:
+                mf = work / f"m{ver}.json"
+                mf.write_text(json.dumps(make_manifest(ver)), "utf-8")
+                pd = work / f"p{ver}"
+                pd.mkdir()
+                (pd / "linux-x64.json").write_text(
+                    json.dumps(make_probe(ver, "linux-x64", ["d731d1657410deac", "01321105644b5373"])),
+                    "utf-8",
+                )
+                self.run_agg(repo, [
+                    "--manifest", str(mf), "--probes-dir", str(pd), "--bun-runtimes", str(bun_path),
+                    "--official-latest", off_l, "--official-stable", "2.1.358",
+                ])
+                if ver == "2.1.359":
+                    self.assertEqual(json.loads((repo / "data/channels.json").read_text())["latest"], "2.1.359")
+                    self.assertEqual(json.loads((repo / "data/latest.json").read_text())["version"], "2.1.359")
+                elif ver == "2.1.360":
+                    self.assertEqual(json.loads((repo / "data/channels.json").read_text())["latest"], "2.1.360")
+                    self.assertEqual(json.loads((repo / "data/latest.json").read_text())["version"], "2.1.360")
+
+        # Order B: 2.1.360 finishes FIRST, then 2.1.359 finishes SECOND -> must NOT regress or falsely recall 2.1.360
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            work = repo / "_work"
+            work.mkdir()
+            bun_path = work / "bun.json"
+            bun_path.write_text(json.dumps(make_bun()), "utf-8")
+
+            for ver, off_l in [("2.1.358", "2.1.358"), ("2.1.360", "2.1.360"), ("2.1.359", "2.1.360")]:
+                mf = work / f"m{ver}.json"
+                mf.write_text(json.dumps(make_manifest(ver)), "utf-8")
+                pd = work / f"p{ver}"
+                pd.mkdir()
+                (pd / "linux-x64.json").write_text(
+                    json.dumps(make_probe(ver, "linux-x64", ["d731d1657410deac", "01321105644b5373"])),
+                    "utf-8",
+                )
+                out = self.run_agg(repo, [
+                    "--manifest", str(mf), "--probes-dir", str(pd), "--bun-runtimes", str(bun_path),
+                    "--official-latest", off_l, "--official-stable", "2.1.358",
+                ])
+                if ver == "2.1.359":
+                    self.assertEqual(out["latest_rolled_back"], "false")
+                    channels = json.loads((repo / "data/channels.json").read_text())
+                    self.assertEqual(channels["latest"], "2.1.360")
+                    self.assertEqual(channels["recalledVersions"], [])
+                    self.assertTrue((repo / "data/versions/2.1.359.json").is_file())
 
 
 if __name__ == "__main__":

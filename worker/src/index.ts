@@ -11,8 +11,11 @@ export interface CheckResult {
   officialStable: string;
   repoLatest: string | null;
   repoStable: string | null;
+  target: string | null;
   action: "unchanged" | "in_flight" | "failure_backoff" | "dispatched";
 }
+
+type WorkflowRun = { display_title?: string; status?: string; conclusion?: string | null; updated_at?: string };
 
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/;
 const FAILURE_BACKOFF_MS = 15 * 60 * 1000;
@@ -56,31 +59,31 @@ export async function checkAndDispatch(env: Env, nowMs = Date.now()): Promise<Ch
     }),
   ]);
 
-  let repoLatest: string | null = null;
-  let repoStable: string | null = null;
-  if (channelsRes.ok) {
-    const doc = (await channelsRes.json()) as { latest?: string; stable?: string };
-    repoLatest = doc.latest?.trim() || null;
-    repoStable = doc.stable?.trim() || null;
-  } else if (channelsRes.status !== 404) {
+  if (!channelsRes.ok && channelsRes.status !== 404) {
     throw new Error(`GET data/channels.json -> HTTP ${channelsRes.status}`);
   }
+  const doc = channelsRes.ok ? ((await channelsRes.json()) as { latest?: string; stable?: string }) : {};
+  const [repoLatest, repoStable] = [doc.latest?.trim() || null, doc.stable?.trim() || null];
 
-  const baseResult = { officialLatest, officialStable, repoLatest, repoStable };
-  if (repoLatest === officialLatest && repoStable === officialStable) return { ...baseResult, action: "unchanged" };
+  const target = officialLatest !== repoLatest ? officialLatest : officialStable !== repoStable ? officialStable : null;
+  const baseResult = { officialLatest, officialStable, repoLatest, repoStable, target };
+  if (!target) return { ...baseResult, action: "unchanged" };
 
-  const runsRes = await ghFetch(env, `/actions/workflows/${workflow}/runs?per_page=1`);
+  const runsRes = await ghFetch(env, `/actions/workflows/${workflow}/runs?per_page=10`);
   if (!runsRes.ok) throw new Error(`GET workflow runs -> HTTP ${runsRes.status}`);
-  const top = ((await runsRes.json()) as { workflow_runs?: Array<{ status?: string; conclusion?: string | null; updated_at?: string }> }).workflow_runs?.[0];
-  if (top && top.status !== "completed") return { ...baseResult, action: "in_flight" };
-  if (top?.conclusion && top.conclusion !== "success" && top.updated_at && nowMs - Date.parse(top.updated_at) < FAILURE_BACKOFF_MS) {
+  const runs = ((await runsRes.json()) as { workflow_runs?: WorkflowRun[] }).workflow_runs ?? [];
+  const taskRuns = runs.filter((r) => r.display_title === `track ${target}`);
+  if (taskRuns.some((r) => r.status !== "completed")) return { ...baseResult, action: "in_flight" };
+
+  const last = taskRuns[0];
+  if (last?.conclusion && last.conclusion !== "success" && last.updated_at && nowMs - Date.parse(last.updated_at) < FAILURE_BACKOFF_MS) {
     return { ...baseResult, action: "failure_backoff" };
   }
 
   const dispatchRes = await ghFetch(env, `/actions/workflows/${workflow}/dispatches`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ref }),
+    body: JSON.stringify({ ref, inputs: { version: target } }),
   });
   if (!dispatchRes.ok) throw new Error(`POST workflow_dispatch -> HTTP ${dispatchRes.status}`);
   return { ...baseResult, action: "dispatched" };

@@ -78,6 +78,38 @@ def build_channel_summary(vdoc: dict[str, Any], channel_name: str, now_iso: str)
     }
 
 
+def resolve_tracked_channels(
+    versions_dir: Path,
+    prev_channels: dict[str, Any],
+    official_latest: str,
+    official_stable: str,
+    probed_version: str = "",
+) -> tuple[str, str]:
+    """Only point channels at versions whose snapshot file actually exists in data/versions/."""
+    prev_latest = str(prev_channels.get("latest") or "").strip()
+    prev_stable = str(prev_channels.get("stable") or "").strip()
+
+    if official_latest and (versions_dir / f"{official_latest}.json").is_file():
+        resolved_latest = official_latest
+    elif probed_version and (versions_dir / f"{probed_version}.json").is_file() and (
+        not prev_latest
+        or (
+            semver_key(probed_version) > semver_key(prev_latest)
+            and (not official_latest or semver_key(probed_version) <= semver_key(official_latest))
+        )
+    ):
+        resolved_latest = probed_version
+    else:
+        resolved_latest = prev_latest
+
+    if official_stable and (versions_dir / f"{official_stable}.json").is_file():
+        resolved_stable = official_stable
+    else:
+        resolved_stable = prev_stable
+
+    return resolved_latest, resolved_stable
+
+
 def update_channels(
     prev_channels: dict[str, Any],
     official_latest: str,
@@ -393,11 +425,16 @@ def main() -> None:
     official_latest = args.official_latest.strip()
     official_stable = args.official_stable.strip()
 
+    versions_dir = repo_root / "data" / "versions"
+
     # Mode 2: channel-sync-only (rollback or stable promotion of already-tracked version)
     if args.sync_channels_only:
         bun_doc = read_json(repo_root / "data" / "bun-runtimes.json", {"runtimes": []})
+        resolved_latest, resolved_stable = resolve_tracked_channels(
+            versions_dir, prev_channels, official_latest, official_stable
+        )
         channels_doc, rolled_back, recalled_ver = update_channels(
-            prev_channels, official_latest, official_stable, now_iso
+            prev_channels, resolved_latest, resolved_stable, now_iso
         )
         sync_channel_files(repo_root, channels_doc, now_iso)
         readme = render_readme(repo_root, channels_doc, bun_doc)
@@ -639,11 +676,14 @@ def main() -> None:
     write_json(repo_root / "data" / "known-hashes.json", known_hashes_out)
     write_json(repo_root / "data" / "bun-runtimes.json", bun_doc)
 
-    # Update official channel pointers (latest / stable) without letting manual backfills overwrite latest
+    # Update official channel pointers only for versions that have actually been persisted
+    resolved_latest, resolved_stable = resolve_tracked_channels(
+        versions_dir, prev_channels, official_latest, official_stable, probed_version=version
+    )
     channels_doc, rolled_back, recalled_ver = update_channels(
         prev_channels,
-        official_latest or (version if not prev_channels.get("latest") else prev_channels["latest"]),
-        official_stable,
+        resolved_latest,
+        resolved_stable,
         now_iso,
     )
     sync_channel_files(repo_root, channels_doc, now_iso)

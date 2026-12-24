@@ -1,8 +1,9 @@
 name: Track Claude Code Releases
+run-name: "track ${{ inputs.version || 'auto' }}"
 
 on:
   schedule:
-    # Safety-net fallback every 6 hours (primary detection runs every 2m via Cloudflare Worker)
+    # Safety-net fallback every 6 hours (primary detection runs every 1m via Cloudflare Worker)
     - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
@@ -19,7 +20,7 @@ on:
     types: [check-release]
 
 concurrency:
-  group: track-claude-code
+  group: track-${{ inputs.version || 'auto' }}
   cancel-in-progress: false
 
 # Least-privilege default; write scopes are granted only to the aggregate job below.
@@ -297,55 +298,66 @@ jobs:
           path: artifacts/probes
           merge-multiple: true
 
-      - name: Aggregate snapshots & sync channels
+      - name: Aggregate snapshots, sync channels & push
         id: agg
         env:
           NEED_PROBE: ${{ needs.check.outputs.need_probe }}
-          OFFICIAL_LATEST: ${{ needs.check.outputs.official_latest }}
-          OFFICIAL_STABLE: ${{ needs.check.outputs.official_stable }}
+          FALLBACK_LATEST: ${{ needs.check.outputs.official_latest }}
+          FALLBACK_STABLE: ${{ needs.check.outputs.official_stable }}
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          if [[ "${NEED_PROBE}" == "true" ]]; then
-            python3 scripts/aggregate.py \
-              --manifest artifacts/manifest.json \
-              --probes-dir artifacts/probes \
-              --bun-runtimes artifacts/bun-runtimes.json \
-              --official-latest "${OFFICIAL_LATEST}" \
-              --official-stable "${OFFICIAL_STABLE}" \
-              --repo-root . \
-              --drift-report-md artifacts/drift-report.md \
-              --github-output "$GITHUB_OUTPUT"
-          else
-            python3 scripts/aggregate.py \
-              --sync-channels-only \
-              --official-latest "${OFFICIAL_LATEST}" \
-              --official-stable "${OFFICIAL_STABLE}" \
-              --repo-root . \
-              --github-output "$GITHUB_OUTPUT"
-          fi
-
-      - name: Commit & push updated tracker data
-        env:
-          COMMIT_MSG: ${{ steps.agg.outputs.commit_message }}
-        run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/ README.md
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
-          fi
-          git commit -m "${COMMIT_MSG}"
-          for attempt in 1 2 3; do
-            if git push origin HEAD:main; then
+
+          for attempt in 1 2 3 4 5; do
+            if (( attempt > 1 )); then
+              echo "Push raced with another version (attempt ${attempt}), resetting to origin/main and re-aggregating..."
+              git fetch origin main --depth=1
+              git reset --hard FETCH_HEAD
+            fi
+
+            LIVE_LATEST="$(curl -fsSL --retry 3 "${RELEASE_BASE_URL}/latest" | tr -d '[:space:]' || true)"
+            LIVE_STABLE="$(curl -fsSL --retry 3 "${RELEASE_BASE_URL}/stable" | tr -d '[:space:]' || true)"
+            OFFICIAL_LATEST="${LIVE_LATEST:-${FALLBACK_LATEST}}"
+            OFFICIAL_STABLE="${LIVE_STABLE:-${FALLBACK_STABLE}}"
+
+            : > artifacts/agg.out
+            if [[ "${NEED_PROBE}" == "true" ]]; then
+              python3 scripts/aggregate.py \
+                --manifest artifacts/manifest.json \
+                --probes-dir artifacts/probes \
+                --bun-runtimes artifacts/bun-runtimes.json \
+                --official-latest "${OFFICIAL_LATEST}" \
+                --official-stable "${OFFICIAL_STABLE}" \
+                --repo-root . \
+                --drift-report-md artifacts/drift-report.md \
+                --github-output artifacts/agg.out
+            else
+              python3 scripts/aggregate.py \
+                --sync-channels-only \
+                --official-latest "${OFFICIAL_LATEST}" \
+                --official-stable "${OFFICIAL_STABLE}" \
+                --repo-root . \
+                --github-output artifacts/agg.out
+            fi
+
+            COMMIT_MSG="$(awk -F= '$1=="commit_message"{sub(/^[^=]*=/,""); print; exit}' artifacts/agg.out)"
+            git add data/ README.md
+            if git diff --cached --quiet; then
+              echo "No changes to commit."
+              cat artifacts/agg.out >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            echo "Push failed (attempt ${attempt}), rebasing on origin/main..."
-            git pull --rebase --autostash origin main
+
+            git commit -m "${COMMIT_MSG}"
+            if git push origin HEAD:main; then
+              cat artifacts/agg.out >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           done
-          echo "ERROR: failed to push after 3 attempts" >&2
+
+          echo "ERROR: failed to push after 5 attempts" >&2
           exit 1
 
       - name: Open GitHub Issue on Drift
