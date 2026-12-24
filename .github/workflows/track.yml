@@ -1,0 +1,284 @@
+name: Track Claude Code Releases
+
+on:
+  schedule:
+    # Run hourly off the top-of-the-hour peak (:17)
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Specific Claude Code version to probe (leave empty for latest)"
+        required: false
+        default: ""
+      force:
+        description: "Re-probe even if this version is already recorded"
+        required: false
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [check-release]
+
+concurrency:
+  group: track-claude-code
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+env:
+  RELEASE_BASE_URL: https://downloads.claude.ai/claude-code-releases
+
+jobs:
+  check:
+    name: Check Latest Release
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.resolve.outputs.should_run }}
+      version: ${{ steps.resolve.outputs.version }}
+      commit: ${{ steps.resolve.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check official latest version & manifest
+        id: resolve
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${INPUT_VERSION}" ]]; then
+            VER="${INPUT_VERSION}"
+          else
+            VER="$(curl -fsSL --retry 3 "${RELEASE_BASE_URL}/latest" | tr -d '[:space:]')"
+          fi
+          echo "Resolved version: ${VER}"
+
+          mkdir -p artifacts
+          curl -fsSL --retry 3 "${RELEASE_BASE_URL}/${VER}/manifest.json" -o artifacts/manifest.json
+
+          SHOULD_RUN="$(python3 - "${VER}" "${INPUT_FORCE}" <<'PY'
+          import json, pathlib, sys
+          ver = sys.argv[1]
+          force = sys.argv[2].lower() == "true"
+          manifest = json.loads(pathlib.Path("artifacts/manifest.json").read_text("utf-8"))
+          if force:
+              print("true")
+              sys.exit(0)
+          vfile = pathlib.Path(f"data/versions/{ver}.json")
+          if not vfile.is_file():
+              print("true")
+              sys.exit(0)
+          prev = json.loads(vfile.read_text("utf-8"))
+          prev_commit = prev.get("commit")
+          prev_linux = (prev.get("manifestPlatforms") or {}).get("linux-x64", {}).get("checksum")
+          cur_linux = (manifest.get("platforms") or {}).get("linux-x64", {}).get("checksum")
+          if prev_commit != manifest.get("commit") or prev_linux != cur_linux:
+              print("true")
+          else:
+              print("false")
+          PY
+          )"
+
+          COMMIT="$(python3 -c 'import json; print(json.load(open("artifacts/manifest.json")).get("commit",""))')"
+          echo "should_run=${SHOULD_RUN}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "commit=${COMMIT}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER} commit=${COMMIT} should_run=${SHOULD_RUN}"
+
+      - name: Upload manifest artifact
+        if: steps.resolve.outputs.should_run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: manifest
+          path: artifacts/manifest.json
+          retention-days: 7
+
+  probe:
+    name: Probe (${{ matrix.platform }})
+    needs: check
+    if: needs.check.outputs.should_run == 'true'
+    fail-fast: false
+    strategy:
+      matrix:
+        include:
+          - platform: linux-x64
+            os: ubuntu-latest
+            binary: claude
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+            binary: claude
+          - platform: darwin-arm64
+            os: macos-latest
+            binary: claude
+          - platform: win32-x64
+            os: windows-latest
+            binary: claude.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: manifest
+          path: artifacts
+
+      - name: Build offline black-box probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.platform }}" == win32-* ]]; then
+            go build -o probe.exe ./cmd/probe
+          else
+            go build -o probe ./cmd/probe
+          fi
+
+      - name: Download, verify SHA-256, and run offline black-box probe
+        shell: bash
+        env:
+          VER: ${{ needs.check.outputs.version }}
+          PLAT: ${{ matrix.platform }}
+          BIN_NAME: ${{ matrix.binary }}
+        run: |
+          set -euo pipefail
+          mkdir -p work artifacts/probes
+
+          DL_URL="${RELEASE_BASE_URL}/${VER}/${PLAT}/${BIN_NAME}"
+          curl -fsSL --retry 3 --retry-delay 2 "${DL_URL}" -o "work/${BIN_NAME}"
+
+          if [[ "${PLAT}" == win32-* ]]; then
+            ./probe.exe --mode claude --manifest artifacts/manifest.json --claude-bin "work/${BIN_NAME}" --version "${VER}" --platform "${PLAT}" --out "artifacts/probes/${PLAT}.json"
+          else
+            chmod +x "work/${BIN_NAME}"
+            ./probe --mode claude --manifest artifacts/manifest.json --claude-bin "work/${BIN_NAME}" --version "${VER}" --platform "${PLAT}" --out "artifacts/probes/${PLAT}.json"
+          fi
+
+          rm -rf work
+
+      - name: Upload platform probe result
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.platform }}
+          path: artifacts/probes/${{ matrix.platform }}.json
+          retention-days: 7
+
+  bun-match:
+    name: Official Bun TLS Baseline
+    needs: check
+    if: needs.check.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Build probe & update official Bun TLS baselines
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          go build -o probe ./cmd/probe
+          mkdir -p artifacts
+          python3 scripts/probe_bun_releases.py \
+            --probe-bin ./probe \
+            --existing data/bun-runtimes.json \
+            --out artifacts/bun-runtimes.json
+
+      - name: Upload Bun baseline artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bun-runtimes
+          path: artifacts/bun-runtimes.json
+          retention-days: 7
+
+  aggregate:
+    name: Aggregate, Commit & Alert
+    needs: [check, probe, bun-match]
+    if: needs.check.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: manifest
+          path: artifacts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: bun-runtimes
+          path: artifacts
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: probe-*
+          path: artifacts/probes
+          merge-multiple: true
+
+      - name: Aggregate snapshots & evaluate drift
+        id: agg
+        run: |
+          set -euo pipefail
+          python3 scripts/aggregate.py \
+            --manifest artifacts/manifest.json \
+            --probes-dir artifacts/probes \
+            --bun-runtimes artifacts/bun-runtimes.json \
+            --repo-root . \
+            --drift-report-md artifacts/drift-report.md \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Commit & push updated tracker data
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ README.md
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "track(release): Claude Code ${{ steps.agg.outputs.version }}"
+            git push
+          fi
+
+      - name: Open GitHub Issue on Drift
+        if: steps.agg.outputs.has_breaking_drift == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ steps.agg.outputs.version }}
+          HAS_TLS: ${{ steps.agg.outputs.has_tls_drift }}
+        run: |
+          set -euo pipefail
+          gh label create "drift" --color "d93f0b" --description "TLS or wire protocol drift detected" --force || true
+          TITLE="Drift detected in Claude Code ${VER}"
+          if [[ "${HAS_TLS}" == "true" ]]; then
+            TITLE="[TLS Drift] Claude Code ${VER}"
+          fi
+          gh issue create \
+            --title "${TITLE}" \
+            --label "drift" \
+            --body-file artifacts/drift-report.md
+
+      - name: Optional Telegram notification on Drift
+        if: steps.agg.outputs.has_breaking_drift == 'true' && secrets.TELEGRAM_BOT_TOKEN != '' && secrets.TELEGRAM_CHAT_ID != ''
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          VER: ${{ steps.agg.outputs.version }}
+          HASHES: ${{ steps.agg.outputs.structural_hashes }}
+          BUNS: ${{ steps.agg.outputs.matched_buns }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          MSG="Claude Code ${VER} drift detected!
+Hashes: ${HASHES}
+Matched Bun: ${BUNS:-NONE}
+https://github.com/${REPO}/blob/main/data/versions/${VER}.json"
+          curl -fsS -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TG_CHAT}" \
+            --data-urlencode "text=${MSG}" >/dev/null
