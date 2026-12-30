@@ -5,6 +5,9 @@ import (
 	"crypto/tls"
 	"encoding/binary"
 	"net"
+	"os"
+	"os/exec"
+	"strings"
 	"testing"
 )
 
@@ -172,5 +175,43 @@ func TestExtractBodySchemaRedactsPromptAndIds(t *testing.T) {
 	}
 	if len(s.ServerToolTypes) != 1 || s.ServerToolTypes[0] != "web_search_20250305" {
 		t.Fatalf("unexpected server tools: %+v", s.ServerToolTypes)
+	}
+}
+
+func TestRunBunProbeCapturesAllSixStacksOnBun150(t *testing.T) {
+	bunBin := strings.TrimSpace(os.Getenv("CGW_TEST_BUN_BIN"))
+	if bunBin == "" {
+		if p, err := exec.LookPath("bun"); err == nil {
+			out, verErr := exec.Command(p, "--version").Output()
+			if verErr == nil && strings.TrimSpace(string(out)) == "1.5.0" {
+				bunBin = p
+			}
+		}
+	}
+	if bunBin == "" {
+		t.Skip("pinned Bun 1.5.0 not available; set CGW_TEST_BUN_BIN to verify 6-stack Bun probe")
+	}
+
+	rep, err := runBunProbe(bunBin, "1.5.0")
+	if err != nil {
+		t.Fatalf("runBunProbe: %v", err)
+	}
+
+	want := map[string]string{
+		"fetch":                "d731d1657410deac",
+		"fetch-p384":           "6ff96ff7526d9a2a",
+		"fetch-strict":         "253b15b552213685",
+		"node-https-alpn":      "01321105644b5373",
+		"node-https-alpn-p384": "a9476499e7128d5e",
+		"node-https":           "1e8df24aafbd9e7e",
+	}
+	for stack, wantHash := range want {
+		got := rep.Stacks[stack]
+		if got == nil {
+			t.Fatalf("missing stack %q in BunProbeReport", stack)
+		}
+		if got.StructuralHash != wantHash {
+			t.Errorf("stack %q structuralHash = %q, want %q", stack, got.StructuralHash, wantHash)
+		}
 	}
 }

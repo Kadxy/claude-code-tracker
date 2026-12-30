@@ -219,10 +219,15 @@ def render_readme(
         ver = rt.get("version", "")
         st = rt.get("stacks") or {}
         f_h = (st.get("fetch") or {}).get("structuralHash", "—")
+        fp384_h = (st.get("fetch-p384") or {}).get("structuralHash", "—")
+        fstrict_h = (st.get("fetch-strict") or {}).get("structuralHash", "—")
         na_h = (st.get("node-https-alpn") or {}).get("structuralHash", "—")
+        nap384_h = (st.get("node-https-alpn-p384") or {}).get("structuralHash", "—")
         n_h = (st.get("node-https") or {}).get("structuralHash", "—")
-        bun_rows.append(f"| `Bun {ver}` | `{f_h}` | `{na_h}` | `{n_h}` |")
-    bun_table_md = "\n".join(bun_rows) if bun_rows else "| — | — | — | — |"
+        bun_rows.append(
+            f"| `Bun {ver}` | `{f_h}` | `{fp384_h}` | `{fstrict_h}` | `{na_h}` | `{nap384_h}` | `{n_h}` |"
+        )
+    bun_table_md = "\n".join(bun_rows) if bun_rows else "| — | — | — | — | — | — | — |"
 
     updated_at = channels_doc.get("updatedAt", "—")
     latest_link = f"[`{cur_latest}`](data/versions/{cur_latest}.json)" if cur_latest and (versions_dir / f"{cur_latest}.json").is_file() else f"`{cur_latest or '—'}`"
@@ -261,8 +266,8 @@ Monitors `downloads.claude.ai/claude-code-releases/latest` and `/stable` every h
 
 ## Official Bun Runtime Fingerprints (Black-Box Baseline)
 
-| Bun Version | `fetch()` | `node:tls + ALPN http/1.1` | `node:tls` (no ALPN) |
-| :--- | :---: | :---: | :---: |
+| Bun Version | `fetch()` | `fetch()` P-384 | `fetch()` Strict (`ALL:!kRSA`) | `node:tls + ALPN` | `node:tls + ALPN` P-384 | `node:tls` (no ALPN) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 {bun_table_md}
 
 ## Local Usage

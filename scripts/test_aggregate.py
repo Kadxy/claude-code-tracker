@@ -75,10 +75,20 @@ def make_bun() -> dict:
             {
                 "version": "1.5.0",
                 "archiveSha256": {"linux/amd64": "deadbeef"},
-                "structuralHashes": ["d731d1657410deac", "01321105644b5373", "1e8df24aafbd9e7e"],
+                "structuralHashes": [
+                    "01321105644b5373",
+                    "1e8df24aafbd9e7e",
+                    "253b15b552213685",
+                    "6ff96ff7526d9a2a",
+                    "a9476499e7128d5e",
+                    "d731d1657410deac",
+                ],
                 "stacks": {
                     "fetch": {"structuralHash": "d731d1657410deac"},
+                    "fetch-p384": {"structuralHash": "6ff96ff7526d9a2a"},
+                    "fetch-strict": {"structuralHash": "253b15b552213685"},
                     "node-https-alpn": {"structuralHash": "01321105644b5373"},
+                    "node-https-alpn-p384": {"structuralHash": "a9476499e7128d5e"},
                     "node-https": {"structuralHash": "1e8df24aafbd9e7e"},
                 },
             }
@@ -145,6 +155,9 @@ class AggregateEdgeCaseTests(unittest.TestCase):
             readme = (repo / "README.md").read_text("utf-8")
             self.assertIn("`latest`", readme)
             self.assertIn("`stable`", readme)
+            self.assertIn("`6ff96ff7526d9a2a`", readme)
+            self.assertIn("`253b15b552213685`", readme)
+            self.assertIn("`a9476499e7128d5e`", readme)
 
             # 3. Release 2.1.359, then official rolls back latest from 2.1.359 -> 2.1.358 (sync-channels-only)
             m359 = work / "m359.json"

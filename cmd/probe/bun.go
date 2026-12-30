@@ -14,8 +14,10 @@ import (
 	"time"
 )
 
-// BunProbeReport captures official Bun's black-box TLS ClientHello across all 3 stacks:
-// fetch(), node:tls with ALPN http/1.1, and node:tls without ALPN.
+// BunProbeReport captures official Bun's black-box TLS ClientHello across default and
+// hardened TLS curve/cipher stacks:
+//   - fetch, fetch-p384 (X25519MLKEM768:P-384:P-256), fetch-strict (ALL:!kRSA + X25519MLKEM768:P-384)
+//   - node-https-alpn, node-https-alpn-p384 (X25519MLKEM768:P-384:P-256), node-https (no ALPN)
 type BunProbeReport struct {
 	BunVersion string                  `json:"bunVersion"`
 	ProbedAt   string                  `json:"probedAt"`
@@ -49,8 +51,15 @@ func runBunProbe(bunBin, expectedVer string) (*BunProbeReport, error) {
 		actualVer = expectedVer
 	}
 
-	// Start 3 local TLS listeners (one per stack) so mapping stack -> ClientHello is unambiguous.
-	stacks := []string{"fetch", "node-https-alpn", "node-https"}
+	// Start 1 local TLS listener per stack so mapping stack -> ClientHello is unambiguous.
+	stacks := []string{
+		"fetch",
+		"fetch-p384",
+		"fetch-strict",
+		"node-https-alpn",
+		"node-https-alpn-p384",
+		"node-https",
+	}
 	ports := make(map[string]int, len(stacks))
 	captured := make(map[string]*CapturedTLS, len(stacks))
 	var mu sync.Mutex
@@ -118,33 +127,54 @@ func runBunProbe(bunBin, expectedVer string) (*BunProbeReport, error) {
 	js := fmt.Sprintf(`
 import https from "node:https";
 
-async function probeNode(port, withAlpn) {
-  return new Promise((resolve) => {
-    const opts = {
-      host: "127.0.0.1",
-      port,
-      path: "/",
-      servername: "localhost",
-      rejectUnauthorized: false,
-    };
-    if (withAlpn) {
-      opts.ALPNProtocols = ["http/1.1"];
-    }
-    const req = https.request(opts, (res) => {
-      res.resume();
-      res.on("end", resolve);
+async function probeFetch(port, extraTls) {
+  try {
+    await fetch("https://localhost:" + port + "/", {
+      tls: { rejectUnauthorized: false, ...(extraTls || {}) },
     });
-    req.on("error", resolve);
-    req.end();
+  } catch {}
+}
+
+async function probeNode(port, withAlpn, extraTls) {
+  return new Promise((resolve) => {
+    try {
+      const opts = {
+        host: "127.0.0.1",
+        port,
+        path: "/",
+        servername: "localhost",
+        rejectUnauthorized: false,
+        ...(extraTls || {}),
+      };
+      if (withAlpn) {
+        opts.ALPNProtocols = ["http/1.1"];
+      }
+      const req = https.request(opts, (res) => {
+        res.resume();
+        res.on("end", resolve);
+      });
+      req.on("error", resolve);
+      req.end();
+    } catch {
+      resolve();
+    }
   });
 }
 
-try {
-  await fetch("https://localhost:%d/", { tls: { rejectUnauthorized: false } });
-} catch {}
+await probeFetch(%d);
+await probeFetch(%d, { ecdhCurve: "X25519MLKEM768:P-384:P-256" });
+await probeFetch(%d, { ecdhCurve: "X25519MLKEM768:P-384", ciphers: "ALL:!kRSA" });
 await probeNode(%d, true);
+await probeNode(%d, true, { ecdhCurve: "X25519MLKEM768:P-384:P-256" });
 await probeNode(%d, false);
-`, ports["fetch"], ports["node-https-alpn"], ports["node-https"])
+`,
+		ports["fetch"],
+		ports["fetch-p384"],
+		ports["fetch-strict"],
+		ports["node-https-alpn"],
+		ports["node-https-alpn-p384"],
+		ports["node-https"],
+	)
 
 	if err := os.WriteFile(scriptPath, []byte(js), 0o600); err != nil {
 		return nil, err

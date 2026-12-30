@@ -17,7 +17,7 @@ Monitors `downloads.claude.ai/claude-code-releases/latest` and `/stable` every h
 - **`latest`**: [`2.1.358`](data/versions/2.1.358.json) ([`data/latest.json`](data/latest.json))
 - **`stable`**: [`2.1.352`](data/versions/2.1.352.json) ([`data/stable.json`](data/stable.json))
 - **Channel pointers & rollback log**: [`data/channels.json`](data/channels.json)
-- **Last Updated**: `2026-12-24T07:53:53Z`
+- **Last Updated**: `2026-12-30T10:39:50Z`
 - **Other Machine-Readable Files**:
   - Known TLS hash registry: [`data/known-hashes.json`](data/known-hashes.json)
   - Official Bun runtime fingerprints & SHA-256s: [`data/bun-runtimes.json`](data/bun-runtimes.json)
@@ -32,10 +32,10 @@ Monitors `downloads.claude.ai/claude-code-releases/latest` and `/stable` every h
 
 ## Official Bun Runtime Fingerprints (Black-Box Baseline)
 
-| Bun Version | `fetch()` | `node:tls + ALPN http/1.1` | `node:tls` (no ALPN) |
-| :--- | :---: | :---: | :---: |
-| `Bun 1.5.0` | `d731d1657410deac` | `01321105644b5373` | `1e8df24aafbd9e7e` |
-| `Bun 1.4.5` | `715e64ea9e73ad90` | `a1cc5b8a8379e538` | `e49e61a3c4ecc0ef` |
+| Bun Version | `fetch()` | `fetch()` P-384 | `fetch()` Strict (`ALL:!kRSA`) | `node:tls + ALPN` | `node:tls + ALPN` P-384 | `node:tls` (no ALPN) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Bun 1.5.0` | `d731d1657410deac` | `6ff96ff7526d9a2a` | `253b15b552213685` | `01321105644b5373` | `a9476499e7128d5e` | `1e8df24aafbd9e7e` |
+| `Bun 1.4.5` | `715e64ea9e73ad90` | `26905bfe56e7e5f0` | `62e788cb5c39487d` | `a1cc5b8a8379e538` | `6277fa36526e7774` | `e49e61a3c4ecc0ef` |
 
 ## Local Usage
 
